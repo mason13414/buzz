@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -7,78 +8,97 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 /**
- * The aiming turret.
+ * The aiming turret, position controlled by its encoder and tuned live from the
+ * FTC Dashboard.
  * <p>
- * Motor: a goBILDA 5203 Series Yellow Jacket 435 rpm (5203-2402-0014, 13.7:1) with
- * its stock 384.5 counts-per-revolution encoder, geared down another 2:1 to the
- * turret. So the turret turns at most 435 / 2 = 217.5 rpm, which is 1305 deg/s,
- * and one turret revolution is 384.5 * 2 = 769 encoder counts.
+ * Motor: a goBILDA 5203 Series Yellow Jacket 312 rpm (5203-2402-0005, 19.2:1)
+ * with its stock 537.7 counts-per-revolution encoder, geared down another 2:1 to
+ * the turret. So the turret turns at most 312 / 2 = 156 rpm, 936 deg/s, and one
+ * turret revolution is 537.7 * 2 = 1075.4 encoder counts, about 0.33 deg per
+ * count. If the turret is not really 2:1, turn it one full turn by hand, read
+ * the ticks and put that number in {@link #COUNTS_PER_TURRET_REV}; everything
+ * else is in ticks or degrees and follows.
  * <p>
- * The gains are on degrees rather than ticks, so retuning the encoder or the
- * gearing does not change them. If the turret drives away from the target, the
- * motor is mounted backwards: set the motor direction to REVERSE in the robot
- * configuration, do not flip the gains.
+ * The PID is on degrees, so retuning the encoder or the gearing never changes
+ * the gains. It drives a target speed in degrees per second through the motor's
+ * built-in velocity PID ({@code RUN_USING_ENCODER}), never a raw power: the
+ * speed is capped at {@link #MAX_TURRET_RPM} and ramped by {@link #ACCEL} so the
+ * turret cannot slam into its own wiring. If the turret drives away from the
+ * target, the motor is mounted backwards: set its direction to REVERSE in the
+ * robot configuration, do not flip the gains.
  * <p>
- * Jitter: three things keep this quiet. Inside {@link #TURRET_TOLERANCE} the PID
- * is cut and the brake mode holds the turret, the integral only accumulates near
- * the target and is clamped so it cannot wind up, and the derivative is low-pass
- * filtered because 769 counts per revolution makes a raw derivative noisy.
- * Tune it with {@code teleop/TurretTuner}.
+ * Every {@code public static} field below is live: open the Dashboard, change
+ * it, and the next loop uses the new value. Nothing is saved there, so when the
+ * numbers are right, copy them into this file.
+ * <p>
+ * Jitter: inside {@link #TOLERANCE} the loop cuts out and the brake mode holds
+ * the turret, the integral only runs near the target and is clamped so it cannot
+ * wind up, and the derivative is low-pass filtered because 1075 counts per
+ * revolution makes a raw derivative noisy.
  * <p>
  * This class does not decide where to shoot: {@link #aimAt} is handed the robot
  * pose and the goal point every loop. The goal and the starting pose live in
  * MainTeleop.
  */
+@Config
 public class Turret {
 
     /** Motor name in the robot configuration. */
     public static final String MOTOR_NAME = "turret";
 
-    /** 435 rpm at the motor's output shaft, no load, 12 V. */
-    public static final double MOTOR_FREE_RPM = 435.0;
+    // ---- Hardware facts. Change these, not the PID, when the robot changes. ----
+
+    /** 312 rpm at the motor's output shaft, no load, 12 V. */
+    public static final double MOTOR_FREE_RPM = 312.0;
     /** Two motor turns per turret turn. */
     public static final double GEAR_RATIO = 2.0;
-    /** 435 / 2 = 217.5 rpm at the turret. */
+    /** 312 / 2 = 156 rpm at the turret. */
     public static final double TURRET_FREE_RPM = MOTOR_FREE_RPM / GEAR_RATIO;
-    /** 217.5 rpm * 6 = 1305 deg per second, no load. */
+    /** 156 rpm * 6 = 936 deg per second, no load. */
     public static final double TURRET_FREE_DEG_PER_SEC = TURRET_FREE_RPM * 6.0;
 
-    /** goBILDA 5203-2402-0014: 384.5 counts per revolution of its output shaft. */
-    public static final double COUNTS_PER_MOTOR_REV = 384.5;
-    /** ... plus the 2:1 stage to the turret: 769 counts per turret revolution. */
+    /** goBILDA 5203-2402-0005: 537.7 counts per revolution of its output shaft. */
+    public static final double COUNTS_PER_MOTOR_REV = 537.7;
+    /** ... plus the 2:1 stage to the turret: 1075.4 counts per turret revolution. */
     public static final double COUNTS_PER_TURRET_REV = COUNTS_PER_MOTOR_REV * GEAR_RATIO;
 
-    /** Power per degree of error. */
-    public static double TURRET_P = 0.02;
-    /** Power per degree-second of accumulated error; 0 until it is needed. */
-    public static double TURRET_I = 0.0;
-    /** Power per degree per second of change. */
-    public static double TURRET_D = 0.005;
+    // ---- Live tuned from the Dashboard. ----
+
+    // The Dashboard lists every public static, non-final field below.
+
+    /** Speed in degrees per second per degree of error. */
+    public static double P = 0.02;
+    /** Speed in degrees per second per degree-second of accumulated error; usually 0. */
+    public static double I = 0.0;
+    /** Speed in degrees per second per degree per second of change. */
+    public static double D = 0.002;
 
     /** Fraction of the old derivative kept each loop; 0.8 = heavy smoothing. */
-    public static double TURRET_D_FILTER = 0.8;
-    /** The integral only runs inside this many degrees of the target. */
-    public static double TURRET_I_BAND = 10.0;
-    /** Cap on the integral, in degree-seconds, so it cannot wind up. */
-    public static double TURRET_I_LIMIT = 100.0;
+    public static double D_FILTER = 0.8;
+    /** Fastest the turret may turn, in rpm at the turret. */
+    public static double MAX_TURRET_RPM = 60.0;
+    /** How fast the target speed may change, in degrees per second, per second. */
+    public static double ACCEL = 600.0;
+    /** Close enough to call it on target; inside this the PID cuts out. */
+    public static double TOLERANCE = 1.0;
+    /** The turret stops at +/- this many degrees so it cannot hit its own wiring. */
+    public static double LIMIT = 175.0;
 
-    /** Turret degrees the encoder zero sits at. */
-    public static double TURRET_ZERO = 0.0;
-    /** The turret stops at +/-175 deg so it cannot run into its own wiring. */
-    public static double TURRET_LIMIT = 175.0;
-    /** Close enough to call it on target, and inside this the PID cuts out. */
-    public static double TURRET_TOLERANCE = 2.0;
+    /** The integral only runs inside this many degrees of the target. */
+    private static final double I_BAND = 10.0;
+    /** Cap on the integral, in degree-seconds, so it cannot wind up. */
+    private static final double I_LIMIT = 100.0;
 
     private final DcMotorEx motor;
+    private final ElapsedTime timer = new ElapsedTime();
 
     private double integral = 0;
     private double lastError = 0;
     private double derivativeFiltered = 0;
     private double offsetDeg = 0;
     private double targetDeg = 0;
+    private double commandedDegPerSec = 0;
     private double power = 0;
-
-    private final ElapsedTime pidTimer = new ElapsedTime();
 
     public Turret(HardwareMap hardwareMap) {
         motor = hardwareMap.get(DcMotorEx.class, MOTOR_NAME);
@@ -95,7 +115,8 @@ public class Turret {
         integral = 0;
         lastError = 0;
         derivativeFiltered = 0;
-        pidTimer.reset();
+        commandedDegPerSec = 0;
+        timer.reset();
     }
 
     /**
@@ -121,8 +142,7 @@ public class Turret {
             headingError += 180;
         }
 
-        double wanted = TURRET_ZERO + headingError + offsetDeg;
-        targetDeg = clamp(wanted, -TURRET_LIMIT, TURRET_LIMIT);
+        targetDeg = clamp(headingError + offsetDeg, -LIMIT, LIMIT);
 
         driveToTarget();
     }
@@ -130,35 +150,20 @@ public class Turret {
     /**
      * Turns the turret to an absolute angle, for the tuner and for tests.
      *
-     * @param degrees turret degrees relative to the zero, clamped to the limit
+     * @param degrees turret degrees relative to the zero, clamped to {@link #LIMIT}
      */
     public void setTargetDeg(double degrees) {
-        targetDeg = clamp(degrees, -TURRET_LIMIT, TURRET_LIMIT);
+        targetDeg = clamp(degrees, -LIMIT, LIMIT);
         driveToTarget();
     }
 
     /**
-     * Drives the motor directly, bypassing the PID, for checking direction and
-     * the encoder in a tuner. The next {@link #aimAt} or {@link #setTargetDeg}
-     * takes over again.
+     * The position loop: degrees of error in, a capped and ramped target speed
+     * in degrees per second out, through the motor's velocity PID.
      */
-    public void jog(double jogPower) {
-        power = clamp(jogPower, -1.0, 1.0);
-        motor.setPower(power);
-
-        // Do not let the loop time and error from before the jog spike the PID.
-        integral = 0;
-        lastError = targetDeg - getAngleDeg();
-        derivativeFiltered = 0;
-        pidTimer.reset();
-    }
-
-    /** The PID: degrees of error in, motor power out, quiet inside the deadband. */
     private void driveToTarget() {
-        double error = targetDeg - getAngleDeg();
-
-        double dt = pidTimer.seconds();
-        pidTimer.reset();
+        double dt = timer.seconds();
+        timer.reset();
         if (dt <= 0) {
             dt = 0.001;
         }
@@ -166,45 +171,55 @@ public class Turret {
             dt = 0.05;
         }
 
+        double error = targetDeg - getAngleDeg();
+
         // Inside the deadband, stop correcting: the brake mode holds the turret and
         // hunting back and forth across the encoder's last count is the jitter.
-        if (Math.abs(error) < TURRET_TOLERANCE) {
+        if (Math.abs(error) < TOLERANCE) {
             integral = 0;
             lastError = error;
             derivativeFiltered = 0;
+            commandedDegPerSec = 0;
             power = 0;
-            motor.setPower(0);
+            motor.setVelocity(0);
             return;
         }
 
         // Only integrate close to the target, and never past the cap, or a long
         // drive to one side winds up and overshoots back and forth.
-        if (Math.abs(error) < TURRET_I_BAND) {
-            integral = clamp(integral + (error * dt), -TURRET_I_LIMIT, TURRET_I_LIMIT);
+        if (Math.abs(error) < I_BAND) {
+            integral = clamp(integral + error * dt, -I_LIMIT, I_LIMIT);
         }
 
         double rawDerivative = (error - lastError) / dt;
-        derivativeFiltered += (rawDerivative - derivativeFiltered)
-                * (1.0 - TURRET_D_FILTER);
+        derivativeFiltered += (rawDerivative - derivativeFiltered) * (1.0 - D_FILTER);
 
-        double output = (TURRET_P * error)
-                + (TURRET_I * integral)
-                + (TURRET_D * derivativeFiltered);
+        double wanted = (P * error) + (I * integral) + (D * derivativeFiltered);
 
-        power = clamp(output, -1.0, 1.0);
-        motor.setPower(power);
+        // Cap the speed, then ramp it: the turret never snaps to full speed.
+        double maxDegPerSec = MAX_TURRET_RPM * 6.0;
+        wanted = clamp(wanted, -maxDegPerSec, maxDegPerSec);
+
+        double maxStep = ACCEL * dt;
+        commandedDegPerSec = clamp(wanted,
+                commandedDegPerSec - maxStep,
+                commandedDegPerSec + maxStep);
+        commandedDegPerSec = clamp(commandedDegPerSec, -maxDegPerSec, maxDegPerSec);
+
+        power = commandedDegPerSec / TURRET_FREE_DEG_PER_SEC;
+        motor.setVelocity(degreesToTicks(commandedDegPerSec));
 
         lastError = error;
     }
 
-    /** Bumps the aim trim, in turret degrees; the dpad in teleop moves it by 2. */
+    /** Bumps the aim trim, in turret degrees; MainTeleop's dpad moves it by 2. */
     public void nudgeOffset(double degrees) {
-        offsetDeg = clamp(offsetDeg + degrees, -TURRET_LIMIT, TURRET_LIMIT);
+        offsetDeg = clamp(offsetDeg + degrees, -LIMIT, LIMIT);
     }
 
     /** Turret angle the encoder reads now, in degrees, zeroed by {@link #resetEncoder}. */
     public double getAngleDeg() {
-        return TURRET_ZERO + ticksToDegrees(motor.getCurrentPosition());
+        return ticksToDegrees(motor.getCurrentPosition());
     }
 
     /** Turret angle the turret is driving to, in degrees. */
@@ -217,7 +232,15 @@ public class Turret {
         return targetDeg - getAngleDeg();
     }
 
-    /** Motor power applied on the last loop, -1 to 1. */
+    /**
+     * Motor speed right now, in rpm at the turret (negative when it turns the
+     * other way).
+     */
+    public double getRpm() {
+        return motor.getVelocity() * 60.0 / COUNTS_PER_TURRET_REV;
+    }
+
+    /** Last commanded speed as a fraction of full speed, -1 to 1. */
     public double getPower() {
         return power;
     }
@@ -227,18 +250,23 @@ public class Turret {
         return offsetDeg;
     }
 
-    /** True when the turret is inside {@link #TURRET_TOLERANCE} of its target. */
+    /** True when the turret is inside {@link #TOLERANCE} of its target. */
     public boolean atTarget() {
-        return Math.abs(getErrorDeg()) < TURRET_TOLERANCE;
+        return Math.abs(getErrorDeg()) < TOLERANCE;
     }
 
     public void stop() {
         power = 0;
+        commandedDegPerSec = 0;
         motor.setPower(0);
     }
 
     public static double ticksToDegrees(double ticks) {
         return ticks * 360.0 / COUNTS_PER_TURRET_REV;
+    }
+
+    public static double degreesToTicks(double degrees) {
+        return degrees * COUNTS_PER_TURRET_REV / 360.0;
     }
 
     private static double wrap180(double degrees) {
