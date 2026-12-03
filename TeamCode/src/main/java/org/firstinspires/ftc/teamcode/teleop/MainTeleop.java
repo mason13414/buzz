@@ -1,39 +1,59 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
 
 /**
- * The main teleop: Pedro Pathing drive plus the intake and transfer.
+ * The main teleop: Pedro Pathing drive, the turret, the intake and the transfer.
  * <p>
- * What is still gone because no subsystem backs it: the turret and its encoder
- * zeroing and aim trim, the flywheel spin-up and ready-to-shoot check, and the
- * {@code FancyButton}/{@code RobotSide} helpers.
+ * This is where the field is decided: the point the turret aims at and the pose
+ * the robot starts on live here, and the subsystems just do what they are told.
  * <p>
- * Controls are all on gamepad1; gamepad2 is unused:
+ * Still gone because no subsystem backs it: the flywheel spin-up and its
+ * ready-to-shoot check, and the {@code FancyButton}/{@code RobotSide} helpers.
+ * <p>
+ * gamepad1 drives and runs the mechanisms:
  * left stick drives, right stick turns, left bumper toggles the intake,
  * left trigger spits it backwards, right bumper toggles the transfer,
  * right trigger feeds while held.
+ * gamepad2 aims: dpad left/right trim the turret, x re-zeros its encoder.
  */
 @TeleOp(name = "Main Teleop", group = "Teleop")
 public class MainTeleop extends LinearOpMode {
+
+    /** Field point the turret aims at, in inches. */
+    private static final double GOAL_X = 6.0;
+    private static final double GOAL_Y = 138.0;
+
+    /** Where this OpMode puts the robot at the start, in inches and degrees. */
+    private static final double START_X = 137.0;
+    private static final double START_Y = 8.0;
+    private static final double START_HEADING_DEG = 90.0;
+
+    /** Each bump of gamepad2's dpad trims the turret by this many degrees. */
+    private static final double TRIM_DEG = 2.0;
 
     private Robot robot;
 
     private boolean intakeOn = false;
     private boolean feedOn = false;
 
-    /** Edge detection so one button press is one toggle, not one per loop. */
+    /** Edge detection so one button press is one action, not one per loop. */
     private boolean prevLeftBumper = false;
     private boolean prevRightBumper = false;
+    private boolean prevTrimLeft = false;
+    private boolean prevTrimRight = false;
+    private boolean prevResetTurret = false;
 
     @Override
     public void runOpMode() {
         robot = new Robot(hardwareMap);
+        robot.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
 
-        telemetry.addLine("Main Teleop: Pedro drive, intake and transfer");
+        telemetry.addLine("Main Teleop: Pedro drive, turret, intake and transfer");
         telemetry.addLine();
         telemetry.addLine("left stick    drive");
         telemetry.addLine("right stick   turn");
@@ -41,6 +61,8 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine("left trigger  spit intake backwards");
         telemetry.addLine("right bumper  toggle transfer");
         telemetry.addLine("right trigger feed while held");
+        telemetry.addLine("dpad L/R      trim turret 2 deg");
+        telemetry.addLine("x             re-zero turret encoder");
         telemetry.update();
 
         waitForStart();
@@ -78,11 +100,34 @@ public class MainTeleop extends LinearOpMode {
                 robot.feed.stop();
             }
 
-            robot.update();
+            if (gamepad2.dpad_left && !prevTrimLeft) {
+                robot.turret.nudgeOffset(TRIM_DEG);
+            }
+            prevTrimLeft = gamepad2.dpad_left;
+
+            if (gamepad2.dpad_right && !prevTrimRight) {
+                robot.turret.nudgeOffset(-TRIM_DEG);
+            }
+            prevTrimRight = gamepad2.dpad_right;
+
+            if (gamepad2.x && !prevResetTurret) {
+                robot.turret.resetEncoder();
+            }
+            prevResetTurret = gamepad2.x;
+
+            // Reads the fresh pose, then points the turret at the goal above.
+            robot.update(GOAL_X, GOAL_Y);
+
+            Pose pose = robot.getPose();
 
             telemetry.addData("pose", "x %.1f  y %.1f  heading %.1f deg",
-                    robot.getPose().x(), robot.getPose().y(),
-                    Math.toDegrees(robot.getPose().heading()));
+                    pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+            telemetry.addData("turret", "%s  angle %.1f deg  target %.1f deg",
+                    robot.turret.atTarget() ? "on target" : "moving",
+                    robot.turret.getAngleDeg(), robot.turret.getTargetDeg());
+            telemetry.addData("turret power", "%.2f  trim %.0f deg  error %.1f deg",
+                    robot.turret.getPower(), robot.turret.getOffsetDeg(),
+                    robot.turret.getErrorDeg());
             telemetry.addData("intake", "%s  power %.2f", intakeOn ? "on" : "off", robot.intake.getPower());
             telemetry.addData("transfer", "%s  power %.2f", feedOn ? "on" : "off", robot.feed.getPower());
             telemetry.update();

@@ -10,10 +10,13 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * The one object teleop and autos talk to.
  * <p>
  * Driving is Pedro Pathing: the follower comes from {@link Constants#create} and
- * {@link #drive} feeds the sticks into it in manual mode. The intake and the
- * transfer are the only mechanisms wired here. Still gone because no subsystem
- * backs them: the shooter and its per-distance flywheel speed, the turret tracker
- * and its goal, {@code ShooterConstants}, and the {@code telemetry} handle.
+ * {@link #drive} feeds the sticks into it in manual mode. The turret, the intake
+ * and the transfer are the mechanisms wired here. Still gone because no subsystem
+ * backs it: the shooter and its per-distance flywheel speed, {@code
+ * ShooterConstants}, and the {@code telemetry} handle.
+ * <p>
+ * The goal the turret aims at and the pose the robot starts on are not decided
+ * here: teleop passes them in, so this class never has an opinion about the field.
  * <p>
  * The Limelight lives on the {@code limelight} branch instead of here: nothing in
  * this class touches the camera, so an OpMode never needs one in the robot
@@ -22,18 +25,27 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 public class Robot {
 
     public final Follower follower;
+    public final Turret turret;
     public final Intake intake;
     public final Feed feed;
 
     public Robot(HardwareMap hardwareMap) {
         this.follower = Constants.create(hardwareMap);
+        this.turret = new Turret(hardwareMap);
         this.intake = new Intake(hardwareMap);
         this.feed = new Feed(hardwareMap);
     }
 
-    /** Call once per loop, before anything that uses the pose. */
-    public void update() {
+    /**
+     * Call once per loop, before anything that uses the pose. The pose is updated
+     * first because the turret aims relative to where the robot is.
+     *
+     * @param goalX field X of the point to aim at, in inches
+     * @param goalY field Y of the point to aim at, in inches
+     */
+    public void update(double goalX, double goalY) {
         follower.update();
+        turret.aimAt(follower.pose(), goalX, goalY);
     }
 
     /** Robot-centric drive: forward, lateral and turn from the sticks, -1 to 1. */
@@ -50,6 +62,7 @@ public class Robot {
     }
 
     public void stopAll() {
+        turret.stop();
         intake.stop();
         feed.stop();
         follower.stop();
