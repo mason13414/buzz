@@ -26,7 +26,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Turret;
  * <p>
  * The gains live in {@link Turret} as static fields, so nothing is saved: when
  * the numbers are right, copy the telemetry values into the Turret class.
- * Free speed is 21.5 rpm at the turret, so a 90 deg step takes about 0.7 s.
+ * Free speed is 217.5 rpm at the turret, so a 90 deg step takes about 0.07 s.
  */
 @TeleOp(name = "Turret Tuner", group = "Tuning")
 public class TurretTuner extends LinearOpMode {
