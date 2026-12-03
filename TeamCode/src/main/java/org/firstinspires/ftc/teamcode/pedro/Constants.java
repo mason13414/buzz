@@ -33,16 +33,12 @@ public class Constants {
     /** Motor names are unchanged from last season. */
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
         c.frontLeftName.set("leftFront");
-        c.backLeftName.set("leftBack");
         c.frontRightName.set("rightFront");
+        c.backLeftName.set("leftBack");
         c.backRightName.set("rightBack");
-
-        // TODO(AutoTune): the Mecanum procedure spins each wheel and generates the four
-        // directions below. The left side is still a placeholder FORWARD, not a guess at
-        // your wiring; the right side was flipped to REVERSE by hand after a jog test.
         c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
         c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
         c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
 
         // Holds the wheels when the sticks are released in teleop.
@@ -52,18 +48,11 @@ public class Constants {
     /** Pinpoint is still the localizer; its mounting on the new robot is unknown. */
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
-
-        // TODO: measure both pod offsets from the robot's center of rotation.
-        c.xPodOffset.set(0.0);
-        c.yPodOffset.set(0.0);
-
-        // TODO(AutoTune): the Pinpoint procedure works these two directions out for you.
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-
-        // TODO: confirm the odometry pod type actually on the robot (4-bar is the common one).
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-
+        c.xPodOffset.set(-3.595803028016579);
+        c.yPodOffset.set(-0.22575688174390418);
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
     });
@@ -72,32 +61,31 @@ public class Constants {
      * Foresight = the path-following algorithm that replaces Pedro 2's predictive braking.
      * The controllers below are generic starting points; AutoTune replaces every number.
      */
-    public static ForesightConfig foresightConfig = new ForesightConfig(c -> {
-        Controller primaryTranslationalForward = Controller.proportional(0.3);
-        Controller secondaryTranslationalForward = Controller.proportional(0.1);
-        Controller primaryTranslationalLateral = Controller.proportional(0.3);
-        Controller secondaryTranslationalLateral = Controller.proportional(0.1);
+    public static ForesightConfig foresightConfig = new ForesightConfig(
+            c -> {
+                Controller primaryTranslationalForward = Controller.proportional(0.2893423220787986);
+                Controller secondaryTranslationalForward = Controller.proportional(0.10690425663887948);
+                Controller primaryTranslationalLateral = Controller.proportional(0.36748052103728346);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.13577423326291022);
 
-        c.forwardTranslational.set(
-                Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
-        c.strafeTranslational.set(
-                Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
+                c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
+                c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
 
-        c.coast.set(Controller.proportionalFeedforward(0.01));
-        c.brake.set(Controller.proportionalFeedforward(0.01));
-        c.headingFeedback.set(Controller.proportional(1.0));
+                c.coast.set(Controller.proportionalFeedforward(0.011289723375512161));
+                c.brake.set(Controller.proportionalFeedforward(0.009596264869185337));
 
-        // TODO(AutoTune): braking coefficients and heading feedforward come from Foresight tuning.
-        c.headingBrakeCoefficients.set(Vector2D.cartesian(0.05, 0.005));
-        c.linearBrakeCoefficients.set(Matrix.diag(0.1, 0.1));
-        c.quadraticBrakeCoefficients.set(Matrix.diag(0.001, 0.001));
+                c.headingFeedback.set(Controller.proportional(3.743588689429696));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.05386277772930734, 0.004116964651890528));
 
-        // TODO(AutoTune): measured top speeds and natural decelerations.
-        c.maxAchievableForwardVelocity.set(100.0);
-        c.maxAchievableStrafeVelocity.set(70.0);
-        c.naturalForwardDeceleration.set(80.0);
-        c.naturalStrafeDeceleration.set(80.0);
-    });
+                c.linearBrakeCoefficients.set(Matrix.diag(0.08308397318274537, 0.049690853293226006));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(0.0015687966850042028, 0.001793802132561773));
+
+                c.maxAchievableForwardVelocity.set(71.21392626941146);
+                c.maxAchievableStrafeVelocity.set(60.05704329691184);
+                c.naturalForwardDeceleration.set(32.090686838311775);
+                c.naturalStrafeDeceleration.set(68.40387458493657);
+            }
+    );
 
     /** The one object the whole robot talks to for pose and path following. */
     public static Follower create(HardwareMap hardwareMap) {
