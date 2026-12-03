@@ -29,11 +29,11 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * target, the motor is mounted backwards: set its direction to REVERSE in the
  * robot configuration, do not flip the gains.
  * <p>
- * Tuning: run the Turret Tuner, use gamepad1 as it says on its screen, then
- * press y there. That saves the gains on the robot controller and every new
- * Turret loads them again, so Main Teleop uses the tuned numbers without any
- * code change. {@link #LIMIT} is a safety limit and is not saved: it always
- * starts at its default.
+      * Tuning: the Turret Tuner edits the public static fields below from
+     * gamepad1 and its y button calls {@link #saveTuning} for you. Every new
+     * Turret then loads the saved numbers, so Main Teleop uses them without any
+     * code change. {@link #LIMIT} is a safety limit and is not saved: it always
+     * starts at its default.
  * <p>
  * Jitter: inside {@link #TOLERANCE} the loop cuts out and the brake mode holds
  * the turret, the integral only runs near the target and is clamped so it cannot
@@ -95,16 +95,6 @@ public class Turret {
     public static double TOLERANCE = DEFAULT_TOLERANCE;
     /** The turret stops at +/- this many degrees so it cannot hit its own wiring. */
     public static double LIMIT = DEFAULT_LIMIT;
-
-    /** The names the Tuner shows, in the same order as the getters below. */
-    public static final String[] GAIN_NAMES = {
-            "P", "I", "D", "D_FILTER", "MAX_TURRET_RPM", "ACCEL", "TOLERANCE", "LIMIT"
-    };
-
-    /** How much one bump of the Tuner moves each value. */
-    private static final double[] GAIN_STEPS = {
-            0.001, 0.0001, 0.0002, 0.02, 5.0, 50.0, 0.2, 5.0
-    };
 
     /** The integral only runs inside this many degrees of the target. */
     private static final double I_BAND = 10.0;
@@ -297,96 +287,6 @@ public class Turret {
         power = 0;
         commandedDegPerSec = 0;
         motor.setPower(0);
-    }
-
-    // ---- What the Turret Tuner edits. ----
-
-    /** The current value of one tunable, numbered like {@link #GAIN_NAMES}. */
-    public static double getGain(int index) {
-        switch (index) {
-            case 0:
-                return P;
-            case 1:
-                return I;
-            case 2:
-                return D;
-            case 3:
-                return D_FILTER;
-            case 4:
-                return MAX_TURRET_RPM;
-            case 5:
-                return ACCEL;
-            case 6:
-                return TOLERANCE;
-            case 7:
-                return LIMIT;
-            default:
-                return 0;
-        }
-    }
-
-    /** The default of one tunable, for the Tuner's reset. */
-    public static double getGainDefault(int index) {
-        switch (index) {
-            case 0:
-                return DEFAULT_P;
-            case 1:
-                return DEFAULT_I;
-            case 2:
-                return DEFAULT_D;
-            case 3:
-                return DEFAULT_D_FILTER;
-            case 4:
-                return DEFAULT_MAX_TURRET_RPM;
-            case 5:
-                return DEFAULT_ACCEL;
-            case 6:
-                return DEFAULT_TOLERANCE;
-            case 7:
-                return DEFAULT_LIMIT;
-            default:
-                return 0;
-        }
-    }
-
-    /** How far one bump of the Tuner moves one tunable. */
-    public static double getGainStep(int index) {
-        if (index < 0 || index >= GAIN_STEPS.length) {
-            return 0;
-        }
-        return GAIN_STEPS[index];
-    }
-
-    /** Writes one tunable, clamped to a value the robot can survive. */
-    public static void setGain(int index, double value) {
-        switch (index) {
-            case 0:
-                P = Math.max(0, value);
-                break;
-            case 1:
-                I = Math.max(0, value);
-                break;
-            case 2:
-                D = Math.max(0, value);
-                break;
-            case 3:
-                D_FILTER = clamp(value, 0, 0.99);
-                break;
-            case 4:
-                MAX_TURRET_RPM = clamp(value, 1, TURRET_FREE_RPM);
-                break;
-            case 5:
-                ACCEL = Math.max(50, value);
-                break;
-            case 6:
-                TOLERANCE = Math.max(0.1, value);
-                break;
-            case 7:
-                LIMIT = clamp(value, 5, DEFAULT_LIMIT);
-                break;
-            default:
-                break;
-        }
     }
 
     // ---- Saving across matches, so the Tuner's numbers reach Main Teleop. ----

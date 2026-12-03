@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -28,6 +31,10 @@ import org.firstinspires.ftc.teamcode.subsystems.Turret;
  * controller and every new Turret, including Main Teleop's, loads them again.
  * Nothing else to copy. LIMIT is a safety limit and is not saved.
  * <p>
+ * This class only touches the public static gain fields of Turret, so it keeps
+ * working whatever else Turret gets: the table below mirrors Turret's defaults
+ * for the b button, and the save uses Turret's own saved names.
+ * <p>
  * Free speed is 156 rpm at the turret (312 rpm motor through 2:1), so a 90 deg
  * step takes about 0.09 s at full speed, and less under the 60 rpm cap.
  */
@@ -43,7 +50,29 @@ public class TurretTuner extends LinearOpMode {
     /** How long the "saved" note stays on the screen. */
     private static final double SAVED_SECONDS = 2.0;
 
+    /** The values in the order the screen shows them. */
+    private static final String[] NAMES = {
+            "P", "I", "D", "D_FILTER", "MAX_TURRET_RPM", "ACCEL", "TOLERANCE", "LIMIT"
+    };
+
+    /** Turret's defaults, only for the b button. Keep them in sync with Turret. */
+    private static final double[] DEFAULTS = {
+            0.02, 0.0, 0.002, 0.8, 60.0, 600.0, 1.0, 175.0
+    };
+
+    /** How far one bump moves each value. */
+    private static final double[] STEPS = {
+            0.001, 0.0001, 0.0002, 0.02, 5.0, 50.0, 0.2, 5.0
+    };
+
+    /** 312 rpm motor through 2:1: the turret's top speed is never above this. */
+    private static final double MAX_TURRET_RPM_CAP = 156.0;
+
+    /** Turret's saved tuning: the same file, so Main Teleop loads it too. */
+    private static final String PREFS_NAME = "TurretTuning";
+
     private Turret turret;
+    private SharedPreferences prefs;
     private final ElapsedTime timer = new ElapsedTime();
 
     private double targetDeg = 0;
@@ -63,6 +92,7 @@ public class TurretTuner extends LinearOpMode {
     @Override
     public void runOpMode() {
         turret = new Turret(hardwareMap);
+        prefs = hardwareMap.appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
         telemetry.addLine("Turret Tuner: no Dashboard, everything is on this screen");
         telemetry.addLine("motor 312 rpm, 2:1 -> 156 rpm, 1075.4 counts per turret rev");
@@ -88,32 +118,30 @@ public class TurretTuner extends LinearOpMode {
                 dt = 0.05;
             }
 
-            int count = Turret.GAIN_NAMES.length;
-
             if (gamepad1.dpad_up && !prevUp) {
-                selected = (selected + count - 1) % count;
+                selected = (selected + NAMES.length - 1) % NAMES.length;
             }
             if (gamepad1.dpad_down && !prevDown) {
-                selected = (selected + 1) % count;
+                selected = (selected + 1) % NAMES.length;
             }
             prevUp = gamepad1.dpad_up;
             prevDown = gamepad1.dpad_down;
 
-            double step = Turret.getGainStep(selected);
+            double step = STEPS[selected];
             if (gamepad1.right_trigger > 0.5) {
                 step *= COARSE_MULTIPLIER;
             }
             if (gamepad1.left_bumper && !prevBumperLeft) {
-                Turret.setGain(selected, Turret.getGain(selected) - step);
+                setValue(selected, value(selected) - step);
             }
             if (gamepad1.right_bumper && !prevBumperRight) {
-                Turret.setGain(selected, Turret.getGain(selected) + step);
+                setValue(selected, value(selected) + step);
             }
             prevBumperLeft = gamepad1.left_bumper;
             prevBumperRight = gamepad1.right_bumper;
 
             if (gamepad1.b && !prevB) {
-                Turret.setGain(selected, Turret.getGainDefault(selected));
+                setValue(selected, DEFAULTS[selected]);
             }
             prevB = gamepad1.b;
 
@@ -136,7 +164,7 @@ public class TurretTuner extends LinearOpMode {
             prevX = gamepad1.x;
 
             if (gamepad1.y && !prevY) {
-                turret.saveTuning();
+                save();
                 savedForSeconds = SAVED_SECONDS;
             }
             prevY = gamepad1.y;
@@ -145,8 +173,7 @@ public class TurretTuner extends LinearOpMode {
             turret.setTargetDeg(targetDeg);
 
             telemetry.addData("editing", "%s = %.4f   (step %.4f)",
-                    Turret.GAIN_NAMES[selected], Turret.getGain(selected),
-                    Turret.getGainStep(selected));
+                    NAMES[selected], value(selected), STEPS[selected]);
             telemetry.addData("saved", savedForSeconds > 0 ? "yes, on the robot controller" : "no");
             telemetry.addData("target", "%.1f deg", targetDeg);
             telemetry.addData("actual/error", "%.1f / %.1f deg",
@@ -157,12 +184,9 @@ public class TurretTuner extends LinearOpMode {
                     turret.atTarget() ? "yes" : "no", Turret.TOLERANCE);
             telemetry.addLine();
 
-            for (int i = 0; i < count; i += 2) {
-                telemetry.addData(marker(i) + Turret.GAIN_NAMES[i],
-                        "%.4f   %s%.4f",
-                        Turret.getGain(i),
-                        marker(i + 1) + Turret.GAIN_NAMES[i + 1],
-                        Turret.getGain(i + 1));
+            for (int i = 0; i < NAMES.length; i += 2) {
+                telemetry.addData(marker(i) + NAMES[i], "%.4f   %s%.4f",
+                        value(i), marker(i + 1) + NAMES[i + 1], value(i + 1));
             }
             telemetry.addData("limits", "max %.0f rpm  %.0f deg/s^2  +/-%.0f deg",
                     Turret.MAX_TURRET_RPM, Turret.ACCEL, Turret.LIMIT);
@@ -172,8 +196,81 @@ public class TurretTuner extends LinearOpMode {
         turret.stop();
     }
 
+    /** The current value of one tunable, numbered like {@link #NAMES}. */
+    private static double value(int index) {
+        switch (index) {
+            case 0:
+                return Turret.P;
+            case 1:
+                return Turret.I;
+            case 2:
+                return Turret.D;
+            case 3:
+                return Turret.D_FILTER;
+            case 4:
+                return Turret.MAX_TURRET_RPM;
+            case 5:
+                return Turret.ACCEL;
+            case 6:
+                return Turret.TOLERANCE;
+            case 7:
+                return Turret.LIMIT;
+            default:
+                return 0;
+        }
+    }
+
+    /** Writes one tunable, clamped to a value the robot can survive. */
+    private static void setValue(int index, double value) {
+        switch (index) {
+            case 0:
+                Turret.P = Math.max(0, value);
+                break;
+            case 1:
+                Turret.I = Math.max(0, value);
+                break;
+            case 2:
+                Turret.D = Math.max(0, value);
+                break;
+            case 3:
+                Turret.D_FILTER = clamp(value, 0, 0.99);
+                break;
+            case 4:
+                Turret.MAX_TURRET_RPM = clamp(value, 1, MAX_TURRET_RPM_CAP);
+                break;
+            case 5:
+                Turret.ACCEL = Math.max(50, value);
+                break;
+            case 6:
+                Turret.TOLERANCE = Math.max(0.1, value);
+                break;
+            case 7:
+                Turret.LIMIT = clamp(value, 5, 175);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /** Saves under Turret's own names, so Main Teleop loads the tuned values. */
+    private void save() {
+        prefs.edit()
+                .putFloat("P", (float) Turret.P)
+                .putFloat("I", (float) Turret.I)
+                .putFloat("D", (float) Turret.D)
+                .putFloat("D_FILTER", (float) Turret.D_FILTER)
+                .putFloat("MAX_TURRET_RPM", (float) Turret.MAX_TURRET_RPM)
+                .putFloat("ACCEL", (float) Turret.ACCEL)
+                .putFloat("TOLERANCE", (float) Turret.TOLERANCE)
+                .apply();
+    }
+
     /** Marks the row being edited so it is easy to follow on the screen. */
     private String marker(int index) {
         return index == selected ? "> " : "";
+    }
+
+    private static double clamp(double value, double low, double high) {
+        return Math.max(low, Math.min(high, value));
     }
 }
