@@ -4,8 +4,6 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.Constants;
-
 /**
  * The intake: one motor, no sensors.
  * <p>
@@ -16,7 +14,7 @@ import org.firstinspires.ftc.teamcode.Constants;
  * The three things that can be wrong on the field are covered explicitly:
  * <ul>
  *   <li>Direction: {@link #DIRECTION} flips the motor without touching the wiring.</li>
- *   <li>Power: {@link Constants.Intake#INTAKE_POWER} and {@link Constants.Intake#SPIT_POWER}.</li>
+ *   <li>Power: {@link #INTAKE_POWER} and {@link #SPIT_POWER}.</li>
  *   <li>Brake vs coast: {@link #ZERO_POWER_BEHAVIOR}.</li>
  * </ul>
  */
@@ -34,6 +32,12 @@ public class Intake {
      */
     private static final DcMotor.ZeroPowerBehavior ZERO_POWER_BEHAVIOR = DcMotor.ZeroPowerBehavior.BRAKE;
 
+    /** Power used while pulling game elements in. Tune on the robot. */
+    private static final double INTAKE_POWER = 1.0;
+
+    /** Power used by {@link #spit()} to run the rollers backwards. */
+    private static final double SPIT_POWER = -1.0;
+
     private final DcMotor motor;
 
     /** Last power we asked for, so repeated per-loop calls do not hammer the controller. */
@@ -49,15 +53,15 @@ public class Intake {
 
     /** Pulls game elements in. */
     public void run() {
-        setPower(Constants.Intake.INTAKE_POWER);
+        setPower(INTAKE_POWER);
     }
 
     /** Runs the rollers backwards to clear a jam. */
     public void spit() {
-        setPower(Constants.Intake.SPIT_POWER);
+        setPower(SPIT_POWER);
     }
 
-    /** Any power from -1 to 1; used by autos that want a slower feed. */
+    /** Any power from -1 to 1, for a slower feed when a caller wants one. */
     public void setPower(double power) {
         commandedPower = power;
         if (motor.getPower() != power) {

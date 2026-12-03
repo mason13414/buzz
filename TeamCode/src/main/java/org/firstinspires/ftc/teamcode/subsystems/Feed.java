@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+
 /**
  * The transfer: the motor that pushes a game element from the intake into the flywheel.
  * <p>
@@ -11,6 +12,13 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
  * but nothing reads it: feeding is timed by the command that calls it, not measured.
  * <p>
  * Config name in the Driver Station is "transfer", the same name last season's code used.
+ * <p>
+ * The three things that can be wrong on the field are covered explicitly:
+ * <ul>
+ *   <li>Direction: {@link #DIRECTION} flips the motor without touching the wiring.</li>
+ *   <li>Power: {@link #FEED_POWER} and {@link #SPIT_POWER}.</li>
+ *   <li>Brake vs coast: {@link #ZERO_POWER_BEHAVIOR}.</li>
+ * </ul>
  */
 public class Feed {
 
@@ -25,6 +33,12 @@ public class Feed {
      * Change to FLOAT if the element needs to settle on its own.
      */
     private static final DcMotor.ZeroPowerBehavior ZERO_POWER_BEHAVIOR = DcMotor.ZeroPowerBehavior.BRAKE;
+
+    /** Power used while pushing an element toward the flywheel. Tune on the robot. */
+    private static final double FEED_POWER = 1.0;
+
+    /** Power used by {@link #spit()} to run backwards and clear a jam. */
+    private static final double SPIT_POWER = -1.0;
 
     private final DcMotor motor;
 
@@ -41,15 +55,15 @@ public class Feed {
 
     /** Pushes a game element toward the flywheel. */
     public void run() {
-        setPower(Constants.Feed.FEED_POWER);
+        setPower(FEED_POWER);
     }
 
     /** Runs backwards to clear a jam. */
     public void spit() {
-        setPower(Constants.Feed.SPIT_POWER);
+        setPower(SPIT_POWER);
     }
 
-    /** Any power from -1 to 1; used by the Shoot command when it wants a slower feed. */
+    /** Any power from -1 to 1, for a slower feed when a caller wants one. */
     public void setPower(double power) {
         commandedPower = power;
         if (motor.getPower() != power) {
