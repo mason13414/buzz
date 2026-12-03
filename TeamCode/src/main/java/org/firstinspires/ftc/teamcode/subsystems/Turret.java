@@ -9,10 +9,10 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 /**
  * The aiming turret.
  * <p>
- * Motor: a goBILDA 5203 Series Yellow Jacket 435 rpm (5203-2402-0014, 13.7:1) with
- * its stock 384.5 counts-per-revolution encoder, geared down another 2:1 to the
- * turret. So the turret turns at most 435 / 2 = 217.5 rpm, which is 1305 deg/s,
- * and one turret revolution is 384.5 * 2 = 769 encoder counts.
+ * Motor: a goBILDA 5203 Series Yellow Jacket 43 rpm (5203-2402-0139, 139:1) with
+ * its stock 3895.9 counts-per-revolution encoder, geared down another 2:1 to the
+ * turret. So the turret turns at most 43 / 2 = 21.5 rpm, which is 129 deg/s, and
+ * one turret revolution is 3895.9 * 2 = 7791.8 encoder counts.
  * <p>
  * The gains are on degrees rather than ticks, so retuning the encoder or the
  * gearing does not change them. If the turret drives away from the target, the
@@ -22,7 +22,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * Jitter: three things keep this quiet. Inside {@link #TURRET_TOLERANCE} the PID
  * is cut and the brake mode holds the turret, the integral only accumulates near
  * the target and is clamped so it cannot wind up, and the derivative is low-pass
- * filtered because 769 counts per revolution makes a raw derivative very noisy.
+ * filtered because 7791.8 counts per revolution makes a raw derivative noisy.
  * Tune it with {@code teleop/TurretTuner}.
  * <p>
  * This class does not decide where to shoot: {@link #aimAt} is handed the robot
@@ -34,18 +34,18 @@ public class Turret {
     /** Motor name in the robot configuration. */
     public static final String MOTOR_NAME = "turret";
 
-    /** 435 rpm at the motor's output shaft, no load, 12 V. */
-    public static final double MOTOR_FREE_RPM = 435.0;
+    /** 43 rpm at the motor's output shaft, no load, 12 V. */
+    public static final double MOTOR_FREE_RPM = 43.0;
     /** Two motor turns per turret turn. */
     public static final double GEAR_RATIO = 2.0;
-    /** 435 / 2 = 217.5 rpm at the turret. */
+    /** 43 / 2 = 21.5 rpm at the turret. */
     public static final double TURRET_FREE_RPM = MOTOR_FREE_RPM / GEAR_RATIO;
-    /** 217.5 rpm * 6 = 1305 deg per second, no load. */
+    /** 21.5 rpm * 6 = 129 deg per second, no load. */
     public static final double TURRET_FREE_DEG_PER_SEC = TURRET_FREE_RPM * 6.0;
 
-    /** goBILDA 5203-2402-0014: 384.5 counts per revolution of its output shaft. */
-    public static final double COUNTS_PER_MOTOR_REV = 384.5;
-    /** ... plus the 2:1 stage to the turret: 769 counts per turret revolution. */
+    /** goBILDA 5203-2402-0139: 3895.9 counts per revolution of its output shaft. */
+    public static final double COUNTS_PER_MOTOR_REV = 3895.9;
+    /** ... plus the 2:1 stage to the turret: 7791.8 counts per turret revolution. */
     public static final double COUNTS_PER_TURRET_REV = COUNTS_PER_MOTOR_REV * GEAR_RATIO;
 
     /** Power per degree of error. */
