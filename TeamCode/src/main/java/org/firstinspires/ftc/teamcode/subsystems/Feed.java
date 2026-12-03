@@ -25,8 +25,8 @@ public class Feed {
     /** Config name in the Driver Station. */
     private static final String MOTOR_NAME = "transfer";
 
-    /** Reversed after a jog test: with FORWARD it pulled away from the flywheel. */
-    private static final DcMotorSimple.Direction DIRECTION = DcMotorSimple.Direction.REVERSE;
+    /** TODO: confirm on the robot. Flip to REVERSE if the transfer pulls the wrong way. */
+    private static final DcMotorSimple.Direction DIRECTION = DcMotorSimple.Direction.FORWARD;
 
     /**
      * BRAKE keeps the element from rolling back into the intake when the feed stops.
