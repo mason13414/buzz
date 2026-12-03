@@ -1,8 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -10,8 +7,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 /**
- * The aiming turret, position controlled by its encoder and tuned without any
- * extra app by the Turret Tuner OpMode.
+ * The aiming turret, position controlled by its encoder and its own PID.
  * <p>
  * Motor: a goBILDA 5203 Series Yellow Jacket 312 rpm (5203-2402-0005, 19.2:1)
  * with its stock 537.7 counts-per-revolution encoder, geared down another 2:1 to
@@ -29,11 +25,9 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * target, the motor is mounted backwards: set its direction to REVERSE in the
  * robot configuration, do not flip the gains.
  * <p>
-      * Tuning: the Turret Tuner edits the public static fields below from
-     * gamepad1 and its y button calls {@link #saveTuning} for you. Every new
-     * Turret then loads the saved numbers, so Main Teleop uses them without any
-     * code change. {@link #LIMIT} is a safety limit and is not saved: it always
-     * starts at its default.
+ * Tuning: change the gains below and rebuild. Raise {@link #P} until it
+ * reaches the target quickly, add {@link #D} only if it overshoots, and widen
+ * {@link #TOLERANCE} and {@link #D_FILTER} until the buzzing stops.
  * <p>
  * Jitter: inside {@link #TOLERANCE} the loop cuts out and the brake mode holds
  * the turret, the integral only runs near the target and is clamped so it cannot
@@ -65,55 +59,32 @@ public class Turret {
     /** ... plus the 2:1 stage to the turret: 1075.4 counts per turret revolution. */
     public static final double COUNTS_PER_TURRET_REV = COUNTS_PER_MOTOR_REV * GEAR_RATIO;
 
-    // ---- Defaults. The Tuner loads saved values over these at every start. ----
-
-    public static final double DEFAULT_P = 0.02;
-    public static final double DEFAULT_I = 0.0;
-    public static final double DEFAULT_D = 0.002;
-    public static final double DEFAULT_D_FILTER = 0.8;
-    public static final double DEFAULT_MAX_TURRET_RPM = 60.0;
-    public static final double DEFAULT_ACCEL = 600.0;
-    public static final double DEFAULT_TOLERANCE = 1.0;
-    public static final double DEFAULT_LIMIT = 175.0;
-
-    // ---- Live values: the Turret Tuner changes these, and y saves them. ----
+    // ---- Gains. Tune on the robot: change these and rebuild. ----
 
     /** Speed in degrees per second per degree of error. */
-    public static double P = DEFAULT_P;
+    public static final double P = 0.02;
     /** Speed in degrees per second per degree-second of accumulated error; usually 0. */
-    public static double I = DEFAULT_I;
+    public static final double I = 0.0;
     /** Speed in degrees per second per degree per second of change. */
-    public static double D = DEFAULT_D;
+    public static final double D = 0.002;
 
     /** Fraction of the old derivative kept each loop; 0.8 = heavy smoothing. */
-    public static double D_FILTER = DEFAULT_D_FILTER;
+    public static final double D_FILTER = 0.8;
     /** Fastest the turret may turn, in rpm at the turret. */
-    public static double MAX_TURRET_RPM = DEFAULT_MAX_TURRET_RPM;
+    public static final double MAX_TURRET_RPM = 60.0;
     /** How fast the target speed may change, in degrees per second, per second. */
-    public static double ACCEL = DEFAULT_ACCEL;
+    public static final double ACCEL = 600.0;
     /** Close enough to call it on target; inside this the PID cuts out. */
-    public static double TOLERANCE = DEFAULT_TOLERANCE;
+    public static final double TOLERANCE = 1.0;
     /** The turret stops at +/- this many degrees so it cannot hit its own wiring. */
-    public static double LIMIT = DEFAULT_LIMIT;
+    public static final double LIMIT = 175.0;
 
     /** The integral only runs inside this many degrees of the target. */
     private static final double I_BAND = 10.0;
     /** Cap on the integral, in degree-seconds, so it cannot wind up. */
     private static final double I_LIMIT = 100.0;
 
-    // ---- Saved tuned values, so the Tuner and Main Teleop agree. ----
-
-    private static final String PREFS_NAME = "TurretTuning";
-    private static final String KEY_P = "P";
-    private static final String KEY_I = "I";
-    private static final String KEY_D = "D";
-    private static final String KEY_D_FILTER = "D_FILTER";
-    private static final String KEY_MAX_TURRET_RPM = "MAX_TURRET_RPM";
-    private static final String KEY_ACCEL = "ACCEL";
-    private static final String KEY_TOLERANCE = "TOLERANCE";
-
     private final DcMotorEx motor;
-    private final SharedPreferences prefs;
     private final ElapsedTime timer = new ElapsedTime();
 
     private double integral = 0;
@@ -129,9 +100,6 @@ public class Turret {
 
         // A turret must hold its aim when the power stops, or it drifts off target.
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-
-        prefs = hardwareMap.appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        loadTuning();
 
         resetEncoder();
     }
@@ -165,7 +133,7 @@ public class Turret {
     }
 
     /**
-     * Turns the turret to an absolute angle, for the tuner and for tests.
+     * Turns the turret to an absolute angle, for tests.
      *
      * @param degrees turret degrees relative to the zero, clamped to {@link #LIMIT}
      */
@@ -287,35 +255,6 @@ public class Turret {
         power = 0;
         commandedDegPerSec = 0;
         motor.setPower(0);
-    }
-
-    // ---- Saving across matches, so the Tuner's numbers reach Main Teleop. ----
-
-    /** Copies the saved tunables over the defaults; anything unsaved stays. */
-    private void loadTuning() {
-        P = prefs.getFloat(KEY_P, (float) DEFAULT_P);
-        I = prefs.getFloat(KEY_I, (float) DEFAULT_I);
-        D = prefs.getFloat(KEY_D, (float) DEFAULT_D);
-        D_FILTER = prefs.getFloat(KEY_D_FILTER, (float) DEFAULT_D_FILTER);
-        MAX_TURRET_RPM = prefs.getFloat(KEY_MAX_TURRET_RPM, (float) DEFAULT_MAX_TURRET_RPM);
-        ACCEL = prefs.getFloat(KEY_ACCEL, (float) DEFAULT_ACCEL);
-        TOLERANCE = prefs.getFloat(KEY_TOLERANCE, (float) DEFAULT_TOLERANCE);
-    }
-
-    /**
-     * Saves the tunables on the robot controller for every match after this one;
-     * the Tuner's y button calls it once the numbers are right.
-     */
-    public void saveTuning() {
-        prefs.edit()
-                .putFloat(KEY_P, (float) P)
-                .putFloat(KEY_I, (float) I)
-                .putFloat(KEY_D, (float) D)
-                .putFloat(KEY_D_FILTER, (float) D_FILTER)
-                .putFloat(KEY_MAX_TURRET_RPM, (float) MAX_TURRET_RPM)
-                .putFloat(KEY_ACCEL, (float) ACCEL)
-                .putFloat(KEY_TOLERANCE, (float) TOLERANCE)
-                .apply();
     }
 
     public static double ticksToDegrees(double ticks) {
