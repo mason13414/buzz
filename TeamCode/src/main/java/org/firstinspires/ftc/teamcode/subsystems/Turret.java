@@ -19,6 +19,12 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * motor is mounted backwards: set the motor direction to REVERSE in the robot
  * configuration, do not flip the gains.
  * <p>
+ * Jitter: three things keep this quiet. Inside {@link #TURRET_TOLERANCE} the PID
+ * is cut and the brake mode holds the turret, the integral only accumulates near
+ * the target and is clamped so it cannot wind up, and the derivative is low-pass
+ * filtered because 769 counts per revolution makes a raw derivative very noisy.
+ * Tune it with {@code teleop/TurretTuner}.
+ * <p>
  * This class does not decide where to shoot: {@link #aimAt} is handed the robot
  * pose and the goal point every loop. The goal and the starting pose live in
  * MainTeleop.
@@ -49,17 +55,25 @@ public class Turret {
     /** Power per degree per second of change. */
     public static double TURRET_D = 0.005;
 
+    /** Fraction of the old derivative kept each loop; 0.8 = heavy smoothing. */
+    public static double TURRET_D_FILTER = 0.8;
+    /** The integral only runs inside this many degrees of the target. */
+    public static double TURRET_I_BAND = 10.0;
+    /** Cap on the integral, in degree-seconds, so it cannot wind up. */
+    public static double TURRET_I_LIMIT = 100.0;
+
     /** Turret degrees the encoder zero sits at. */
     public static double TURRET_ZERO = 0.0;
     /** The turret stops at +/-175 deg so it cannot run into its own wiring. */
     public static double TURRET_LIMIT = 175.0;
-    /** Close enough to call it on target, in degrees. */
+    /** Close enough to call it on target, and inside this the PID cuts out. */
     public static double TURRET_TOLERANCE = 2.0;
 
     private final DcMotorEx motor;
 
     private double integral = 0;
     private double lastError = 0;
+    private double derivativeFiltered = 0;
     private double offsetDeg = 0;
     private double targetDeg = 0;
     private double power = 0;
@@ -80,6 +94,7 @@ public class Turret {
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         integral = 0;
         lastError = 0;
+        derivativeFiltered = 0;
         pidTimer.reset();
     }
 
@@ -112,7 +127,33 @@ public class Turret {
         driveToTarget();
     }
 
-    /** The feed-forward-free PID: degrees of error in, motor power out. */
+    /**
+     * Turns the turret to an absolute angle, for the tuner and for tests.
+     *
+     * @param degrees turret degrees relative to the zero, clamped to the limit
+     */
+    public void setTargetDeg(double degrees) {
+        targetDeg = clamp(degrees, -TURRET_LIMIT, TURRET_LIMIT);
+        driveToTarget();
+    }
+
+    /**
+     * Drives the motor directly, bypassing the PID, for checking direction and
+     * the encoder in a tuner. The next {@link #aimAt} or {@link #setTargetDeg}
+     * takes over again.
+     */
+    public void jog(double jogPower) {
+        power = clamp(jogPower, -1.0, 1.0);
+        motor.setPower(power);
+
+        // Do not let the loop time and error from before the jog spike the PID.
+        integral = 0;
+        lastError = targetDeg - getAngleDeg();
+        derivativeFiltered = 0;
+        pidTimer.reset();
+    }
+
+    /** The PID: degrees of error in, motor power out, quiet inside the deadband. */
     private void driveToTarget() {
         double error = targetDeg - getAngleDeg();
 
@@ -125,13 +166,30 @@ public class Turret {
             dt = 0.05;
         }
 
-        integral += error * dt;
+        // Inside the deadband, stop correcting: the brake mode holds the turret and
+        // hunting back and forth across the encoder's last count is the jitter.
+        if (Math.abs(error) < TURRET_TOLERANCE) {
+            integral = 0;
+            lastError = error;
+            derivativeFiltered = 0;
+            power = 0;
+            motor.setPower(0);
+            return;
+        }
 
-        double derivative = (error - lastError) / dt;
+        // Only integrate close to the target, and never past the cap, or a long
+        // drive to one side winds up and overshoots back and forth.
+        if (Math.abs(error) < TURRET_I_BAND) {
+            integral = clamp(integral + (error * dt), -TURRET_I_LIMIT, TURRET_I_LIMIT);
+        }
+
+        double rawDerivative = (error - lastError) / dt;
+        derivativeFiltered += (rawDerivative - derivativeFiltered)
+                * (1.0 - TURRET_D_FILTER);
 
         double output = (TURRET_P * error)
                 + (TURRET_I * integral)
-                + (TURRET_D * derivative);
+                + (TURRET_D * derivativeFiltered);
 
         power = clamp(output, -1.0, 1.0);
         motor.setPower(power);
