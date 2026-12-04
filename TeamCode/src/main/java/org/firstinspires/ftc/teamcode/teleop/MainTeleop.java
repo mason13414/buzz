@@ -17,10 +17,12 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
  * {@code FancyButton}/{@code RobotSide} helpers.
  * <p>
  * gamepad1 drives and runs the mechanisms:
- * left stick drives, right stick turns, left trigger spits the intake
- * backwards, right trigger shoots: the intake and the transfer both run at
- * full power while it is held. With it released the intake and the transfer
- * both idle backwards at 0.7, which is easier on the wheels than full speed.
+ * left stick drives, right stick turns, left bumper toggles the intake,
+ * left trigger spits it backwards, right trigger shoots.
+ * <p>
+ * The intake is still a toggle: while it is on it runs at 0.7, easy on the
+ * wheels, and holding the right trigger raises it to full power. The transfer
+ * idles backwards at 0.7 and runs full power forward while the trigger is held.
  * gamepad2 aims: dpad left/right trim the turret, x re-zeros its encoder.
  */
 @TeleOp(name = "Main Teleop", group = "Teleop")
@@ -41,13 +43,13 @@ public class MainTeleop extends LinearOpMode {
     /** Close enough to call the turret on target, in degrees. */
     private static final double AT_TARGET_DEG = 1.0;
 
-    /** Intake power while the right trigger is released: 0.7, easy on the wheels. */
+    /** Intake power while it is toggled on and the trigger is released: 0.7, easy on the wheels. */
     private static final double INTAKE_IDLE_POWER = 0.7;
 
     /** Transfer power while the right trigger is released: 0.7 backwards. */
     private static final double TRANSFER_IDLE_POWER = -0.7;
 
-    /** Intake and transfer power while the right trigger is held: shoot. */
+    /** Intake and transfer power while the right trigger is held: shoot, faster intake. */
     private static final double SHOOT_POWER = 1.0;
 
     /** Flywheel speed in the tuner's units, spun up once at the start. */
@@ -55,7 +57,10 @@ public class MainTeleop extends LinearOpMode {
 
     private Robot robot;
 
+    private boolean intakeOn = false;
+
     /** Edge detection so one button press is one action, not one per loop. */
+    private boolean prevLeftBumper = false;
     private boolean prevTrimLeft = false;
     private boolean prevTrimRight = false;
     private boolean prevResetTurret = false;
@@ -71,9 +76,10 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine();
         telemetry.addLine("left stick    drive");
         telemetry.addLine("right stick   turn");
+        telemetry.addLine("left bumper   toggle intake (runs at 0.7)");
         telemetry.addLine("left trigger  spit intake backwards");
         telemetry.addLine("right trigger shoot: intake + transfer full");
-        telemetry.addLine("              else both idle back at 0.7");
+        telemetry.addLine("              else transfer back at 0.7");
         telemetry.addLine("dpad L/R      trim turret 2 deg");
         telemetry.addLine("x             re-zero turret encoder");
         telemetry.update();
@@ -89,12 +95,19 @@ public class MainTeleop extends LinearOpMode {
             double turn = -gamepad1.right_stick_x;
             robot.drive(forward, lateral, turn);
 
-            // The right trigger is the shot: the intake and the transfer both
-            // run at full power while it is held.
+            if (gamepad1.left_bumper && !prevLeftBumper) {
+                intakeOn = !intakeOn;
+            }
+            prevLeftBumper = gamepad1.left_bumper;
+
+            // The right trigger is the shot: it speeds the intake up and runs
+            // the transfer full power forward while it is held.
             boolean shooting = gamepad1.right_trigger > 0.1;
 
             if (gamepad1.left_trigger > 0.1) {
                 robot.intake.spit();
+            } else if (!intakeOn) {
+                robot.intake.stop();
             } else if (shooting) {
                 robot.intake.setPower(SHOOT_POWER);
             } else {
@@ -136,7 +149,8 @@ public class MainTeleop extends LinearOpMode {
                     robot.turret.getPower(), robot.turret.getTargetOffset(),
                     robot.turret.getError());
             telemetry.addData("intake", "%s  power %.2f",
-                    shooting ? "shooting" : "idle", robot.intake.getPower());
+                    !intakeOn ? "off" : shooting ? "shooting" : "idle",
+                    robot.intake.getPower());
             telemetry.addData("flywheel", "%.0f of %.0f",
                     robot.shooter.getSpeed(), robot.shooter.getTargetSpeed());
             telemetry.addData("transfer", "%s  power %.2f",
