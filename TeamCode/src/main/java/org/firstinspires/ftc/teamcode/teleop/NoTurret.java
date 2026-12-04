@@ -11,6 +11,9 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  * The main teleop with no turret: the whole robot turns to the goal instead,
  * the turret motor is only told to hold, and the flywheel always spins.
  * <p>
+ * The robot starts where the Speed From Distance Tuner starts, at 58, 42
+ * facing 90 degrees: the same place the speed is measured from.
+ * <p>
  * Same drive, intake and transfer as {@code MainTeleop}, with two changes.
  * The turret subsystem is never used to aim: it is not pointed at anything,
  * its motor is just told to hold where it is, so nothing on the turret moves
@@ -20,8 +23,9 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  * Holding the left trigger turns the whole chassis with Pedro Pathing until
  * the robot faces the goal at {@link #GOAL_X}, {@link #GOAL_Y}: the heading
  * error drives a capped turn rate in manual mode, so the robot tracks the
- * goal instead of the turret turning to it. Release the trigger and the right
- * stick turns again.
+ * goal instead of the turret turning to it. The sticks still drive forward and
+ * sideways while it turns; only the turn is taken over. Release the trigger and
+ * the right stick turns again.
  * <p>
  * The flywheel spins at {@link #FLYWHEEL_SPEED} the whole time this OpMode
  * runs, so it is already up to speed when a shot is taken.
@@ -41,9 +45,13 @@ public class NoTurret extends LinearOpMode {
     private static final double GOAL_X = 6.0;
     private static final double GOAL_Y = 138.0;
 
-    /** Where this OpMode puts the robot at the start, in inches and degrees. */
-    private static final double START_X = 137.0;
-    private static final double START_Y = 8.0;
+    /**
+     * Where this OpMode puts the robot at the start, in inches and degrees: the
+     * same place the Speed From Distance Tuner starts, since that is where the
+     * shot is measured from.
+     */
+    private static final double START_X = 58.0;
+    private static final double START_Y = 42.0;
     private static final double START_HEADING_DEG = 90.0;
 
     /** The flywheel speed this OpMode holds, in the tuner's units. */
