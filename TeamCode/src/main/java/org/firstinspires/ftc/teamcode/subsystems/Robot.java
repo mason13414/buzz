@@ -49,6 +49,14 @@ public class Robot {
         turret.aimAt(follower.pose(), goalX, goalY);
     }
 
+    /**
+     * Call once per loop when nothing should aim: only the pose moves, and the
+     * turret is left exactly as it is.
+     */
+    public void update() {
+        follower.update();
+    }
+
     /** Robot-centric drive: forward, lateral and turn from the sticks, -1 to 1. */
     public void drive(double forward, double lateral, double turn) {
         follower.manual(forward, lateral, turn);
