@@ -28,7 +28,14 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  * the right stick turns again.
  * <p>
  * The flywheel spins at {@link #FLYWHEEL_SPEED} the whole time this OpMode
- * runs, so it is already up to speed when a shot is taken.
+ * runs, so it is already up to speed when a shot is taken. Because of that, the
+ * transfer turns slowly backwards at {@link #HOLD_BACK_POWER} whenever nothing
+ * feeds, so a game element waiting in it never falls into the spinning wheel;
+ * pressing feed pushes it in.
+ * <p>
+ * The turn is a line from where the robot points to the goal: the heading
+ * error, negated because Pedro's positive turn is clockwise, is capped and cuts
+ * out inside a small deadband so the robot settles instead of hunting.
  * <p>
  * Controls, all on gamepad1:
  * <ul>
@@ -61,6 +68,13 @@ public class NoTurret extends LinearOpMode {
     private static final double AT_SPEED = 50.0;
 
     /**
+     * Power that holds the transfer backwards while nothing feeds, so a game
+     * element waiting in the transfer never drifts into a flywheel that is
+     * already spinning at {@link #FLYWHEEL_SPEED}. Press feed and it goes in.
+     */
+    private static final double HOLD_BACK_POWER = -0.5;
+
+    /**
      * Turn per degree of heading error, in manual mode's -1 to 1. At
      * {@link #TRACK_TURN_MAX} the robot is turning as hard as it is allowed
      * to, so 0.6 / 0.02 = 30 degrees of error.
@@ -68,12 +82,15 @@ public class NoTurret extends LinearOpMode {
     private static final double TRACK_TURN_PER_DEG = 0.02;
     /** Cap on the tracking turn, so it does not spin at full speed sideways. */
     private static final double TRACK_TURN_MAX = 0.6;
+    /** Inside this many degrees of the goal, stop turning: no hunting. */
+    private static final double TRACK_DEADBAND_DEG = 1.5;
     /**
-     * Flips the tracking direction. Positive manual turn is counter-clockwise,
-     * the same way a heading error of +90 degrees is; if the robot turns away
-     * from the goal instead, make this -1.0.
+     * Flips the tracking direction. Measured on the robot: with +1.0 the robot
+     * circles left instead of turning to the goal, because Pedro's positive
+     * manual turn is clockwise while a positive heading error is
+     * counter-clockwise. -1.0 turns the error the right way round.
      */
-    private static final double TRACK_SIGN = 1.0;
+    private static final double TRACK_SIGN = -1.0;
 
     private Robot robot;
 
@@ -119,8 +136,12 @@ public class NoTurret extends LinearOpMode {
                 double headingErrorDeg = wrap180(
                         angleToGoalDeg - Math.toDegrees(pose.heading()));
 
-                turn = TRACK_SIGN * clamp(headingErrorDeg * TRACK_TURN_PER_DEG,
-                        -TRACK_TURN_MAX, TRACK_TURN_MAX);
+                if (Math.abs(headingErrorDeg) < TRACK_DEADBAND_DEG) {
+                    turn = 0;
+                } else {
+                    turn = TRACK_SIGN * clamp(headingErrorDeg * TRACK_TURN_PER_DEG,
+                            -TRACK_TURN_MAX, TRACK_TURN_MAX);
+                }
             } else {
                 turn = -gamepad1.right_stick_x;
             }
@@ -145,10 +166,12 @@ public class NoTurret extends LinearOpMode {
             }
             prevRightBumper = gamepad1.right_bumper;
 
+            // Feeding pushes it in; otherwise the transfer turns slowly
+            // backwards so nothing falls into the spinning flywheel.
             if (gamepad1.right_trigger > 0.1 || feedOn) {
                 robot.feed.run();
             } else {
-                robot.feed.stop();
+                robot.feed.setPower(HOLD_BACK_POWER);
             }
 
             // The turret subsystem is not used to aim: its motor is only told
@@ -175,7 +198,7 @@ public class NoTurret extends LinearOpMode {
             telemetry.addLine();
             telemetry.addData("intake", "%s  power %.2f", intakeOn ? "on" : "off",
                     robot.intake.getPower());
-            telemetry.addData("transfer", "%s  power %.2f", feedOn ? "on" : "off",
+            telemetry.addData("transfer", "%s  power %.2f", feedOn ? "on" : "holding back",
                     robot.feed.getPower());
             telemetry.update();
         }
