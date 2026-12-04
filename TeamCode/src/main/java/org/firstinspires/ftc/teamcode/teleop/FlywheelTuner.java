@@ -20,16 +20,22 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
  * ({@code RUN_USING_ENCODER}, a target velocity in ticks per second and
  * {@code setVelocityPIDFCoefficients}).
  * <p>
+ * Everything starts at 0: P, I, D, F and the target speed. The flywheel is
+ * still until {@code a} or {@code b} is pressed, and even then it does not
+ * move until F or P is added, because a velocity PID with all-zero gains
+ * outputs nothing. Build it up from there.
+ * <p>
  * F is the feedforward. The hub's output is 32767 = full power, so
  * {@code F = 32767 / (the fastest ticks per second you ask for)}: about 1.2 at
- * 3000 rpm at the shaft and 3.7 at 1000 rpm. REV starts with P = 0.1 * F,
- * I = 0.1 * P and D = 0, which is what {@code y} puts back here.
+ * 3000 rpm at the shaft and 3.7 at 1000 rpm. REV's rule is then P = 0.1 * F,
+ * I = 0.1 * P and D = 0. The screen hints at that F, but nothing is applied:
+ * only the bumpers and {@code y} change a gain.
  * <p>
  * Controls, all on gamepad1:
  * <ul>
  *   <li>dpad up/down: choose which of P, I, D, F to edit</li>
  *   <li>bumpers: move it down/up by one step; hold right trigger for ten</li>
- *   <li>y: put the chosen gain back to its starting value</li>
+ *   <li>y: put the chosen gain back to 0</li>
  *   <li>a: aim at {@link #LOW_RPM}; b: aim at {@link #HIGH_RPM}</li>
  *   <li>x: cut the target and let the flywheel coast down</li>
  * </ul>
@@ -52,8 +58,8 @@ public class FlywheelTuner extends LinearOpMode {
     private static final double LOW_RPM = 1000.0;
     private static final double HIGH_RPM = 3000.0;
 
-    /** Which one a fresh start aims at. */
-    private static final double START_RPM = LOW_RPM;
+    /** A fresh start aims at nothing: the flywheel waits at 0 rpm. */
+    private static final double START_RPM = 0.0;
 
     /** The gains, in the order the screen shows them. */
     private static final String[] NAMES = {"P", "I", "D", "F"};
@@ -70,10 +76,8 @@ public class FlywheelTuner extends LinearOpMode {
     private DcMotorEx motor;
     private double ticksPerRev;
 
-    /** P, I, D, F, edited in place and copied to the motor when they change. */
+    /** P, I, D, F, all 0 until they are edited, copied to the motor on change. */
     private final double[] gains = new double[NAMES.length];
-    /** What {@code y} puts back, from REV's rule for the high speed. */
-    private final double[] startGains = new double[NAMES.length];
 
     private int selected = 0;
     private double targetRpm = START_RPM;
@@ -103,24 +107,18 @@ public class FlywheelTuner extends LinearOpMode {
             ticksPerRev = FALLBACK_TICKS_PER_REV;
         }
 
-        // REV's starting numbers: F = 32767 / max ticks per second, P = 0.1 F,
-        // I = 0.1 P, D = 0. They are only a start, not a tune.
-        double maxTicksPerSecond = rpmToTicks(HIGH_RPM);
-        startGains[3] = 32767.0 / maxTicksPerSecond;
-        startGains[0] = 0.1 * startGains[3];
-        startGains[1] = 0.1 * startGains[0];
-        startGains[2] = 0.0;
-        System.arraycopy(startGains, 0, gains, 0, gains.length);
-
+        // Everything starts at zero, gains and target alike, so nothing spins
+        // and nothing is assumed: every value on the screen is one you set.
         applyGains();
         motor.setVelocity(0);
 
         telemetry.addLine("Flywheel Tuner: velocity PIDF on " + MOTOR_NAME);
         telemetry.addLine("encoder: " + ticksPerRev + " counts per rev");
+        telemetry.addLine("everything starts at 0: gains and target rpm");
         telemetry.addLine();
         telemetry.addLine("dpad up/down  choose P, I, D or F");
         telemetry.addLine("bumpers L/R   change it  (hold right trigger = x10)");
-        telemetry.addLine("y             reset it to the start value");
+        telemetry.addLine("y             reset it to 0");
         telemetry.addLine("a             1000 rpm");
         telemetry.addLine("b             3000 rpm");
         telemetry.addLine("x             stop, coast down");
@@ -154,7 +152,7 @@ public class FlywheelTuner extends LinearOpMode {
             prevBumperRight = gamepad1.right_bumper;
 
             if (gamepad1.y && !prevY) {
-                gains[selected] = startGains[selected];
+                gains[selected] = 0;
                 pushGains = true;
             }
             prevY = gamepad1.y;
@@ -207,8 +205,13 @@ public class FlywheelTuner extends LinearOpMode {
                 telemetry.addData(marker(i) + NAMES[i], "%.3f", gains[i]);
             }
             telemetry.addLine();
-            telemetry.addData("start", "F %.1f, P %.1f, I %.1f, D %.1f",
-                    startGains[3], startGains[0], startGains[1], startGains[2]);
+            if (targetRpm > 0) {
+                // Only a hint, nothing is applied: this is the F for this speed.
+                double suggestedF = 32767.0 / Math.max(1.0, rpmToTicks(targetRpm));
+                telemetry.addData("hint", "F about %.2f here (P = 0.1F)", suggestedF);
+            } else {
+                telemetry.addData("hint", "press a or b to spin the flywheel");
+            }
             telemetry.addData("a/b/x", "1000 rpm / 3000 rpm / stop");
             telemetry.update();
         }
