@@ -12,8 +12,9 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
  * This is where the field is decided: the point the turret aims at and the pose
  * the robot starts on live here, and the subsystems just do what they are told.
  * <p>
- * Still gone because no subsystem backs it: the flywheel spin-up and its
- * ready-to-shoot check, and the {@code FancyButton}/{@code RobotSide} helpers.
+ * The flywheel spins up to {@link #FLYWHEEL_SPEED} at the start and stays there;
+ * still gone because no subsystem backs them: the ready-to-shoot check and the
+ * {@code FancyButton}/{@code RobotSide} helpers.
  * <p>
  * gamepad1 drives and runs the mechanisms:
  * left stick drives, right stick turns, left bumper toggles the intake,
@@ -39,8 +40,11 @@ public class MainTeleop extends LinearOpMode {
     /** Close enough to call the turret on target, in degrees. */
     private static final double AT_TARGET_DEG = 1.0;
 
-    /** Transfer power while the right trigger is released: half power backwards. */
-    private static final double TRANSFER_IDLE_POWER = -0.5;
+    /** Transfer power while the right trigger is released: 0.7 backwards. */
+    private static final double TRANSFER_IDLE_POWER = -0.7;
+
+    /** Flywheel speed in the tuner's units, spun up once at the start. */
+    private static final double FLYWHEEL_SPEED = 1300.0;
 
     private Robot robot;
 
@@ -57,6 +61,7 @@ public class MainTeleop extends LinearOpMode {
         robot = new Robot(hardwareMap);
         robot.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
         robot.turret.setGoal(GOAL_X, GOAL_Y);
+        robot.shooter.setSpeed(FLYWHEEL_SPEED);
 
         telemetry.addLine("Main Teleop: Pedro drive, turret, intake and transfer");
         telemetry.addLine();
@@ -65,7 +70,7 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine("left bumper   toggle intake");
         telemetry.addLine("left trigger  spit intake backwards");
         telemetry.addLine("right trigger feed while held");
-        telemetry.addLine("              else transfer backwards at half power");
+        telemetry.addLine("              else transfer backwards at 0.7");
         telemetry.addLine("dpad L/R      trim turret 2 deg");
         telemetry.addLine("x             re-zero turret encoder");
         telemetry.update();
@@ -129,6 +134,8 @@ public class MainTeleop extends LinearOpMode {
                     robot.turret.getPower(), robot.turret.getTargetOffset(),
                     robot.turret.getError());
             telemetry.addData("intake", "%s  power %.2f", intakeOn ? "on" : "off", robot.intake.getPower());
+            telemetry.addData("flywheel", "%.0f of %.0f",
+                    robot.shooter.getSpeed(), robot.shooter.getTargetSpeed());
             telemetry.addData("transfer", "%s  power %.2f",
                     gamepad1.right_trigger > 0.1 ? "feeding" : "backwards",
                     robot.feed.getPower());
