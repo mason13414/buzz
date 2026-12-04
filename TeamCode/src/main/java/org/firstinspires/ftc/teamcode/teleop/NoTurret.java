@@ -1,0 +1,192 @@
+package org.firstinspires.ftc.teamcode.teleop;
+
+import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+import org.firstinspires.ftc.teamcode.subsystems.Robot;
+import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+
+/**
+ * The main teleop with no turret: the whole robot turns to the goal instead,
+ * the turret motor is only told to hold, and the flywheel always spins.
+ * <p>
+ * Same drive, intake and transfer as {@code MainTeleop}, with two changes.
+ * The turret subsystem is never used to aim: it is not pointed at anything,
+ * its motor is just told to hold where it is, so nothing on the turret moves
+ * and the dpad trim and its encoder re-zero are gone. The intake spit moves
+ * off the left trigger and onto the x button.
+ * <p>
+ * Holding the left trigger turns the whole chassis with Pedro Pathing until
+ * the robot faces the goal at {@link #GOAL_X}, {@link #GOAL_Y}: the heading
+ * error drives a capped turn rate in manual mode, so the robot tracks the
+ * goal instead of the turret turning to it. Release the trigger and the right
+ * stick turns again.
+ * <p>
+ * The flywheel spins at {@link #FLYWHEEL_SPEED} the whole time this OpMode
+ * runs, so it is already up to speed when a shot is taken.
+ * <p>
+ * Controls, all on gamepad1:
+ * <ul>
+ *   <li>left stick drives, right stick turns</li>
+ *   <li>left trigger: turn the robot to face the goal while held</li>
+ *   <li>left bumper toggles the intake; x held spits it backwards</li>
+ *   <li>right bumper toggles the transfer; right trigger feeds while held</li>
+ * </ul>
+ */
+@TeleOp(name = "No Turret", group = "Teleop")
+public class NoTurret extends LinearOpMode {
+
+    /** Field point the robot turns to face, in inches. */
+    private static final double GOAL_X = 6.0;
+    private static final double GOAL_Y = 138.0;
+
+    /** Where this OpMode puts the robot at the start, in inches and degrees. */
+    private static final double START_X = 137.0;
+    private static final double START_Y = 8.0;
+    private static final double START_HEADING_DEG = 90.0;
+
+    /** The flywheel speed this OpMode holds, in the tuner's units. */
+    private static final double FLYWHEEL_SPEED = 1300.0;
+
+    /** Close enough to call the flywheel up to speed, in the same units. */
+    private static final double AT_SPEED = 50.0;
+
+    /**
+     * Turn per degree of heading error, in manual mode's -1 to 1. At
+     * {@link #TRACK_TURN_MAX} the robot is turning as hard as it is allowed
+     * to, so 0.6 / 0.02 = 30 degrees of error.
+     */
+    private static final double TRACK_TURN_PER_DEG = 0.02;
+    /** Cap on the tracking turn, so it does not spin at full speed sideways. */
+    private static final double TRACK_TURN_MAX = 0.6;
+    /**
+     * Flips the tracking direction. Positive manual turn is counter-clockwise,
+     * the same way a heading error of +90 degrees is; if the robot turns away
+     * from the goal instead, make this -1.0.
+     */
+    private static final double TRACK_SIGN = 1.0;
+
+    private Robot robot;
+
+    private boolean intakeOn = false;
+    private boolean feedOn = false;
+
+    /** Edge detection so one button press is one action, not one per loop. */
+    private boolean prevLeftBumper = false;
+    private boolean prevRightBumper = false;
+
+    @Override
+    public void runOpMode() {
+        robot = new Robot(hardwareMap);
+        robot.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
+
+        telemetry.addLine("No Turret: Pedro drive, flywheel always on, turret held");
+        telemetry.addLine();
+        telemetry.addLine("left stick    drive");
+        telemetry.addLine("right stick   turn");
+        telemetry.addLine("left trigger  turn the robot to the goal");
+        telemetry.addLine("left bumper   toggle intake");
+        telemetry.addLine("x (held)      spit intake backwards");
+        telemetry.addLine("right bumper  toggle transfer");
+        telemetry.addLine("right trigger feed while held");
+        telemetry.update();
+
+        waitForStart();
+
+        while (opModeIsActive()) {
+            // Robot-centric drive, the same as MainTeleop. If strafing is
+            // inverted on the real robot, flip the left_stick_x sign.
+            double forward = -gamepad1.left_stick_y;
+            double lateral = -gamepad1.left_stick_x;
+
+            Pose pose = robot.getPose();
+
+            double turn;
+            if (gamepad1.left_trigger > 0.1) {
+                // The whole robot turns to the goal, not the turret: the
+                // shortest way round, capped so it does not whip past it.
+                double angleToGoalDeg = Math.toDegrees(
+                        Math.atan2(GOAL_Y - pose.y(), GOAL_X - pose.x()));
+                double headingErrorDeg = wrap180(
+                        angleToGoalDeg - Math.toDegrees(pose.heading()));
+
+                turn = TRACK_SIGN * clamp(headingErrorDeg * TRACK_TURN_PER_DEG,
+                        -TRACK_TURN_MAX, TRACK_TURN_MAX);
+            } else {
+                turn = -gamepad1.right_stick_x;
+            }
+            robot.drive(forward, lateral, turn);
+
+            if (gamepad1.left_bumper && !prevLeftBumper) {
+                intakeOn = !intakeOn;
+            }
+            prevLeftBumper = gamepad1.left_bumper;
+
+            // The spit is on x now, so the left trigger is free to turn.
+            if (gamepad1.x) {
+                robot.intake.spit();
+            } else if (intakeOn) {
+                robot.intake.run();
+            } else {
+                robot.intake.stop();
+            }
+
+            if (gamepad1.right_bumper && !prevRightBumper) {
+                feedOn = !feedOn;
+            }
+            prevRightBumper = gamepad1.right_bumper;
+
+            if (gamepad1.right_trigger > 0.1 || feedOn) {
+                robot.feed.run();
+            } else {
+                robot.feed.stop();
+            }
+
+            // The turret subsystem is not used to aim: its motor is only told
+            // to hold, and the brake mode keeps it there.
+            robot.turret.stop();
+
+            // The flywheel always spins, so a shot never waits for it. The
+            // follower updates the pose; nothing aims.
+            robot.shooter.setSpeed(FLYWHEEL_SPEED);
+            robot.update();
+
+            pose = robot.getPose();
+            double distanceToGoal = Math.hypot(pose.x() - GOAL_X, pose.y() - GOAL_Y);
+
+            telemetry.addData("pose", "x %.1f  y %.1f  heading %.1f deg",
+                    pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+            telemetry.addData("goal", "x %.1f  y %.1f  %.1f in away",
+                    GOAL_X, GOAL_Y, distanceToGoal);
+            telemetry.addData("turret", "held  angle %.1f deg",
+                    robot.turret.getAngleDeg());
+            telemetry.addData("flywheel", "%.0f set  %.0f measured  %s",
+                    FLYWHEEL_SPEED, robot.shooter.getSpeed(),
+                    robot.shooter.atSpeed(AT_SPEED) ? "at speed" : "");
+            telemetry.addLine();
+            telemetry.addData("intake", "%s  power %.2f", intakeOn ? "on" : "off",
+                    robot.intake.getPower());
+            telemetry.addData("transfer", "%s  power %.2f", feedOn ? "on" : "off",
+                    robot.feed.getPower());
+            telemetry.update();
+        }
+
+        robot.stopAll();
+    }
+
+    /** Wraps degrees into -180 to 180, the shortest way round. */
+    private static double wrap180(double degrees) {
+        while (degrees > 180) {
+            degrees -= 360;
+        }
+        while (degrees < -180) {
+            degrees += 360;
+        }
+        return degrees;
+    }
+
+    private static double clamp(double value, double low, double high) {
+        return Math.max(low, Math.min(high, value));
+    }
+}
