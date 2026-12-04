@@ -11,9 +11,8 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
  * adjustable, and one button jumps between the two speeds that matter so the
  * same gains can be checked hot and cold.
  * <p>
- * This drives the motor written as "flywheel1" in the robot configuration, the
- * same name {@code flywheelTest} uses. It needs no subsystem and no dashboard:
- * everything is on the Driver Station screen.
+ * This drives the same "flywheel1" motor {@code Shooter} drives. It needs no
+ * subsystem and no dashboard: everything is on the Driver Station screen.
  * <p>
  * The gains go to the motor's built-in velocity PID, not a loop of ours, so
  * whatever works here works in teleop when the flywheel is set up the same way
@@ -51,7 +50,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 @TeleOp(name = "Flywheel Tuner", group = "Tuning")
 public class FlywheelTuner extends LinearOpMode {
 
-    /** Config name in the Driver Station, the same as {@code flywheelTest}. */
+    /** Config name in the Driver Station, the same as {@code Shooter}. */
     private static final String MOTOR_NAME = "flywheel1";
 
     /** The two speeds to jump between, in rpm at the flywheel. */

@@ -10,10 +10,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * The one object teleop and autos talk to.
  * <p>
  * Driving is Pedro Pathing: the follower comes from {@link Constants#create} and
- * {@link #drive} feeds the sticks into it in manual mode. The turret, the intake
- * and the transfer are the mechanisms wired here. Still gone because no subsystem
- * backs it: the shooter and its per-distance flywheel speed, {@code
- * ShooterConstants}, and the {@code telemetry} handle.
+ * {@link #drive} feeds the sticks into it in manual mode. The turret, the intake,
+ * the transfer and the shooter are the mechanisms wired here. Still gone because
+ * no subsystem backs it: the {@code telemetry} handle.
  * <p>
  * The goal the turret aims at and the pose the robot starts on are not decided
  * here: teleop passes them in, so this class never has an opinion about the field.
@@ -28,12 +27,14 @@ public class Robot {
     public final Turret turret;
     public final Intake intake;
     public final Feed feed;
+    public final Shooter shooter;
 
     public Robot(HardwareMap hardwareMap) {
         this.follower = Constants.create(hardwareMap);
         this.turret = new Turret(hardwareMap);
         this.intake = new Intake(hardwareMap);
         this.feed = new Feed(hardwareMap);
+        this.shooter = new Shooter(hardwareMap);
     }
 
     /**
@@ -65,6 +66,7 @@ public class Robot {
         turret.stop();
         intake.stop();
         feed.stop();
+        shooter.stop();
         follower.stop();
     }
 }
