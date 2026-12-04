@@ -14,18 +14,20 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  * #START_HEADING_DEG}, and the hive is at {@link #HIVE_X}, {@link #HIVE_Y}, so
  * the screen always shows how far the robot is from it right now. Drive to a
  * distance, step the speed until the shots land, and read the pair off the
- * screen: that is one row of the table in {@link Shooter#rpmForDistance}.
+ * screen: that is one row of the table in {@link Shooter#speedForDistance}.
  * <p>
- * The flywheel runs on {@link Shooter}'s final gains through
- * {@link Shooter#setRpm}, never on a hand-mixed power, so what works here is
- * what teleop will do. The intake and the transfer are wired to real buttons
- * too, because a speed is only right when the game elements actually go in and
- * through.
+ * The speed is in the same units the flywheel tuner used, because it is the
+ * same number {@link Shooter#setSpeed} hands to the motor. The flywheel runs
+ * on {@link Shooter}'s final gains, never a hand-mixed power, so whatever
+ * works here is what teleop will do.
+ * <p>
+ * The intake and the transfer are on real buttons too: a speed is only right
+ * when the game elements actually go in and through.
  * <p>
  * Controls, all on gamepad1:
  * <ul>
  *   <li>left stick drives, right stick turns (Pedro manual mode)</li>
- *   <li>dpad left/right: the speed, -/+ {@link Shooter#RPM_STEP} rpm</li>
+ *   <li>dpad left/right: the speed, -/+ {@link Shooter#SPEED_STEP}</li>
  *   <li>a: flywheel on or off at the chosen speed</li>
  *   <li>left bumper toggles the intake; right bumper toggles the transfer</li>
  *   <li>y: put the robot back at the start pose</li>
@@ -44,12 +46,12 @@ public class SpeedFromDistanceTuner extends LinearOpMode {
     private static final double HIVE_X = 58.0;
     private static final double HIVE_Y = 51.0;
 
-    /** Close enough to call the flywheel up to speed, in rpm. */
-    private static final double AT_SPEED_RPM = 50.0;
+    /** Close enough to call the flywheel up to speed, in the same units. */
+    private static final double AT_SPEED = 50.0;
 
     private Robot robot;
 
-    private double targetRpm = Shooter.MIN_RPM;
+    private double targetSpeed = Shooter.MIN_SPEED;
     private boolean flywheelOn = true;
     private boolean intakeOn = false;
     private boolean feedOn = false;
@@ -70,11 +72,11 @@ public class SpeedFromDistanceTuner extends LinearOpMode {
 
         telemetry.addLine("Speed From Distance Tuner");
         telemetry.addLine("hive at x " + HIVE_X + ", y " + HIVE_Y);
-        telemetry.addLine("flywheel " + Shooter.MIN_RPM + " to " + Shooter.MAX_RPM
-                + " rpm, " + Shooter.RPM_STEP + " per press");
+        telemetry.addLine("flywheel " + Shooter.MIN_SPEED + " to " + Shooter.MAX_SPEED
+                + ", " + Shooter.SPEED_STEP + " per press");
         telemetry.addLine();
         telemetry.addLine("left stick    drive    right stick  turn");
-        telemetry.addLine("dpad L/R      speed -/+ " + Shooter.RPM_STEP + " rpm");
+        telemetry.addLine("dpad L/R      speed -/+ " + Shooter.SPEED_STEP);
         telemetry.addLine("a             flywheel on/off");
         telemetry.addLine("left bumper   toggle intake");
         telemetry.addLine("right bumper  toggle transfer");
@@ -93,12 +95,12 @@ public class SpeedFromDistanceTuner extends LinearOpMode {
             robot.drive(forward, lateral, turn);
 
             if (gamepad1.dpad_left && !prevSpeedDown) {
-                targetRpm = Math.max(Shooter.MIN_RPM, targetRpm - Shooter.RPM_STEP);
+                targetSpeed = Math.max(Shooter.MIN_SPEED, targetSpeed - Shooter.SPEED_STEP);
             }
             prevSpeedDown = gamepad1.dpad_left;
 
             if (gamepad1.dpad_right && !prevSpeedUp) {
-                targetRpm = Math.min(Shooter.MAX_RPM, targetRpm + Shooter.RPM_STEP);
+                targetSpeed = Math.min(Shooter.MAX_SPEED, targetSpeed + Shooter.SPEED_STEP);
             }
             prevSpeedUp = gamepad1.dpad_right;
 
@@ -130,7 +132,7 @@ public class SpeedFromDistanceTuner extends LinearOpMode {
             prevStop = gamepad1.x;
 
             if (flywheelOn) {
-                robot.shooter.setRpm(targetRpm);
+                robot.shooter.setSpeed(targetSpeed);
             } else {
                 robot.shooter.stop();
             }
@@ -155,13 +157,13 @@ public class SpeedFromDistanceTuner extends LinearOpMode {
             telemetry.addData("pose", "x %.1f  y %.1f  heading %.1f deg",
                     pose.x(), pose.y(), Math.toDegrees(pose.heading()));
             telemetry.addData("distance to hive", "%.1f in", distance);
-            telemetry.addData("table at this distance", "%.0f rpm (a guess, see TODO)",
-                    Shooter.rpmForDistance(distance));
+            telemetry.addData("table at this distance", "%.0f (a guess, see TODO)",
+                    Shooter.speedForDistance(distance));
             telemetry.addLine();
-            telemetry.addData("speed chosen", "%.0f rpm%s", targetRpm,
+            telemetry.addData("speed chosen", "%.0f%s", targetSpeed,
                     flywheelOn ? "" : "  (flywheel off)");
-            telemetry.addData("flywheel", "%.0f rpm  %s", robot.shooter.getRpm(),
-                    flywheelOn && robot.shooter.atSpeed(AT_SPEED_RPM) ? "at speed" : "");
+            telemetry.addData("flywheel", "%.0f  %s", robot.shooter.getSpeed(),
+                    flywheelOn && robot.shooter.atSpeed(AT_SPEED) ? "at speed" : "");
             telemetry.addData("gains", "P %.1f  I %.1f  D %.1f  F %.1f",
                     Shooter.P, Shooter.I, Shooter.D, Shooter.F);
             telemetry.addLine();
