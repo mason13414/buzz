@@ -17,8 +17,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
  * <p>
  * gamepad1 drives and runs the mechanisms:
  * left stick drives, right stick turns, left bumper toggles the intake,
- * left trigger spits it backwards, right bumper toggles the transfer,
- * right trigger feeds while held.
+ * left trigger spits it backwards, right trigger feeds while held;
+ * with the right trigger released the transfer spins backwards at half power.
  * gamepad2 aims: dpad left/right trim the turret, x re-zeros its encoder.
  */
 @TeleOp(name = "Main Teleop", group = "Teleop")
@@ -39,14 +39,15 @@ public class MainTeleop extends LinearOpMode {
     /** Close enough to call the turret on target, in degrees. */
     private static final double AT_TARGET_DEG = 1.0;
 
+    /** Transfer power while the right trigger is released: half power backwards. */
+    private static final double TRANSFER_IDLE_POWER = -0.5;
+
     private Robot robot;
 
     private boolean intakeOn = false;
-    private boolean feedOn = false;
 
     /** Edge detection so one button press is one action, not one per loop. */
     private boolean prevLeftBumper = false;
-    private boolean prevRightBumper = false;
     private boolean prevTrimLeft = false;
     private boolean prevTrimRight = false;
     private boolean prevResetTurret = false;
@@ -63,8 +64,8 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine("right stick   turn");
         telemetry.addLine("left bumper   toggle intake");
         telemetry.addLine("left trigger  spit intake backwards");
-        telemetry.addLine("right bumper  toggle transfer");
         telemetry.addLine("right trigger feed while held");
+        telemetry.addLine("              else transfer backwards at half power");
         telemetry.addLine("dpad L/R      trim turret 2 deg");
         telemetry.addLine("x             re-zero turret encoder");
         telemetry.update();
@@ -93,15 +94,10 @@ public class MainTeleop extends LinearOpMode {
                 robot.intake.stop();
             }
 
-            if (gamepad1.right_bumper && !prevRightBumper) {
-                feedOn = !feedOn;
-            }
-            prevRightBumper = gamepad1.right_bumper;
-
-            if (gamepad1.right_trigger > 0.1 || feedOn) {
+            if (gamepad1.right_trigger > 0.1) {
                 robot.feed.run();
             } else {
-                robot.feed.stop();
+                robot.feed.setPower(TRANSFER_IDLE_POWER);
             }
 
             if (gamepad2.dpad_left && !prevTrimLeft) {
@@ -133,7 +129,9 @@ public class MainTeleop extends LinearOpMode {
                     robot.turret.getPower(), robot.turret.getTargetOffset(),
                     robot.turret.getError());
             telemetry.addData("intake", "%s  power %.2f", intakeOn ? "on" : "off", robot.intake.getPower());
-            telemetry.addData("transfer", "%s  power %.2f", feedOn ? "on" : "off", robot.feed.getPower());
+            telemetry.addData("transfer", "%s  power %.2f",
+                    gamepad1.right_trigger > 0.1 ? "feeding" : "backwards",
+                    robot.feed.getPower());
             telemetry.update();
         }
 
