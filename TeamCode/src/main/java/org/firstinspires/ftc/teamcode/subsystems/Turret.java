@@ -1,17 +1,26 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 
-import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.follower.Follower;
-import com.pedropathing.geometry.Pose;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
-
-@Configurable
+/**
+ * The aiming turret, an encoder-count PID on its motor's power.
+ * <p>
+ * The follower is not created here: {@link Robot} owns the one Pedro 3 follower
+ * and hands it in, so the turret and the drive share one localizer instead of
+ * two Pinpoint drivers fighting over the same sensor. {@link #update} updates
+ * that follower and then aims, which is why it replaces
+ * {@code Robot.update(goalX, goalY)}'s job of reading the pose.
+ * <p>
+ * The goal is field absolute and set by teleop with {@link #setGoal}; the aim
+ * trim ({@link #adjustTarget}) and the encoder zero ({@link #resetEncoder})
+ * live with the teleop's controls, not here.
+ */
 public class Turret {
 
     // =============================================
@@ -64,18 +73,9 @@ public class Turret {
     // CONSTRUCTOR
     // =============================================
 
-    public Turret(
-            HardwareMap hardwareMap,
-            Pose startingPosition,
-            Pose goalPosition
-    ) {
+    public Turret(HardwareMap hardwareMap, Follower follower) {
 
-        this.goalPosition = goalPosition;
-
-        // Initialize PedroPathing
-        follower = Constants.createFollower(hardwareMap);
-
-        follower.setStartingPose(startingPosition);
+        this.follower = follower;
 
         // Initialize turret
         turretMotor = hardwareMap.get(
@@ -107,8 +107,14 @@ public class Turret {
         // Update Pedro localization
         follower.update();
 
+        // Nothing to aim at until teleop sets the goal
+        if (goalPosition == null) {
+            stop();
+            return;
+        }
+
         // Get robot position
-        Pose robotPose = follower.getPose();
+        Pose robotPose = follower.pose();
 
         if (robotPose == null) {
             stop();
@@ -116,15 +122,15 @@ public class Turret {
         }
 
         // Calculate angle to goal
-        double deltaX = goalPosition.getX() - robotPose.getX();
-        double deltaY = goalPosition.getY() - robotPose.getY();
+        double deltaX = goalPosition.x() - robotPose.x();
+        double deltaY = goalPosition.y() - robotPose.y();
 
         double angleToGoal = Math.toDegrees(
                 Math.atan2(deltaY, deltaX)
         );
 
         double robotHeadingDeg = Math.toDegrees(
-                robotPose.getHeading()
+                robotPose.heading()
         );
 
         double headingError = angleToGoal - robotHeadingDeg;
@@ -328,7 +334,7 @@ public class Turret {
     }
 
     public Pose getRobotPose() {
-        return follower.getPose();
+        return follower.pose();
     }
 
     // =============================================

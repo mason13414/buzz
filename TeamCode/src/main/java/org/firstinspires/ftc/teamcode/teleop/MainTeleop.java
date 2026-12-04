@@ -36,6 +36,9 @@ public class MainTeleop extends LinearOpMode {
     /** Each bump of gamepad2's dpad trims the turret by this many degrees. */
     private static final double TRIM_DEG = 2.0;
 
+    /** Close enough to call the turret on target, in degrees. */
+    private static final double AT_TARGET_DEG = 1.0;
+
     private Robot robot;
 
     private boolean intakeOn = false;
@@ -52,6 +55,7 @@ public class MainTeleop extends LinearOpMode {
     public void runOpMode() {
         robot = new Robot(hardwareMap);
         robot.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
+        robot.turret.setGoal(GOAL_X, GOAL_Y);
 
         telemetry.addLine("Main Teleop: Pedro drive, turret, intake and transfer");
         telemetry.addLine();
@@ -101,12 +105,12 @@ public class MainTeleop extends LinearOpMode {
             }
 
             if (gamepad2.dpad_left && !prevTrimLeft) {
-                robot.turret.nudgeOffset(TRIM_DEG);
+                robot.turret.adjustTarget(TRIM_DEG);
             }
             prevTrimLeft = gamepad2.dpad_left;
 
             if (gamepad2.dpad_right && !prevTrimRight) {
-                robot.turret.nudgeOffset(-TRIM_DEG);
+                robot.turret.adjustTarget(-TRIM_DEG);
             }
             prevTrimRight = gamepad2.dpad_right;
 
@@ -115,19 +119,19 @@ public class MainTeleop extends LinearOpMode {
             }
             prevResetTurret = gamepad2.x;
 
-            // Reads the fresh pose, then points the turret at the goal above.
-            robot.update(GOAL_X, GOAL_Y);
+            // Updates the pose, then points the turret at the goal.
+            robot.turret.update();
 
             Pose pose = robot.getPose();
 
             telemetry.addData("pose", "x %.1f  y %.1f  heading %.1f deg",
                     pose.x(), pose.y(), Math.toDegrees(pose.heading()));
             telemetry.addData("turret", "%s  angle %.1f deg  target %.1f deg",
-                    robot.turret.atTarget() ? "on target" : "moving",
-                    robot.turret.getAngleDeg(), robot.turret.getTargetDeg());
-            telemetry.addData("turret power", "%.2f  trim %.0f deg  error %.1f deg",
-                    robot.turret.getPower(), robot.turret.getOffsetDeg(),
-                    robot.turret.getErrorDeg());
+                    robot.turret.isAtTarget(AT_TARGET_DEG) ? "on target" : "moving",
+                    robot.turret.getCurrentAngle(), robot.turret.getTargetAngle());
+            telemetry.addData("turret power", "%.2f  trim %.0f deg  error %.0f ticks",
+                    robot.turret.getPower(), robot.turret.getTargetOffset(),
+                    robot.turret.getError());
             telemetry.addData("intake", "%s  power %.2f", intakeOn ? "on" : "off", robot.intake.getPower());
             telemetry.addData("transfer", "%s  power %.2f", feedOn ? "on" : "off", robot.feed.getPower());
             telemetry.update();

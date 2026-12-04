@@ -31,22 +31,23 @@ public class Robot {
 
     public Robot(HardwareMap hardwareMap) {
         this.follower = Constants.create(hardwareMap);
-        this.turret = new Turret(hardwareMap);
+        this.turret = new Turret(hardwareMap, follower);
         this.intake = new Intake(hardwareMap);
         this.feed = new Feed(hardwareMap);
         this.shooter = new Shooter(hardwareMap);
     }
 
     /**
-     * Call once per loop, before anything that uses the pose. The pose is updated
-     * first because the turret aims relative to where the robot is.
+     * Call once per loop, before anything that uses the pose. The turret updates
+     * the follower's pose and then aims, because it aims relative to where the
+     * robot is.
      *
      * @param goalX field X of the point to aim at, in inches
      * @param goalY field Y of the point to aim at, in inches
      */
     public void update(double goalX, double goalY) {
-        follower.update();
-        turret.aimAt(follower.pose(), goalX, goalY);
+        turret.setGoal(goalX, goalY);
+        turret.update();
     }
 
     /**
