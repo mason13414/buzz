@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 /**
- * The main teleop: Pedro Pathing drive, the turret, the intake and the transfer.
+ * The red teleop: Pedro Pathing drive, the turret, the intake and the transfer.
  * <p>
  * This is where the field is decided: the point the turret aims at and the pose
  * the robot starts on live here, and the subsystems just do what they are told.
@@ -32,8 +32,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  * trim the turret, y re-zeros its encoder, and x is the failsafe that locks the
  * turret at zero and stops it aiming until it is pressed again.
  */
-@TeleOp(name = "Main Teleop", group = "Teleop")
-public class MainTeleop extends LinearOpMode {
+@TeleOp(name = "Red Teleop", group = "Teleop")
+public class RedTeleop extends LinearOpMode {
 
     /** The default goal point, in inches; dpad right on gamepad2 picks it. */
     private static final double GOAL1_X = 58.0;
@@ -121,7 +121,7 @@ public class MainTeleop extends LinearOpMode {
 
         // Nothing moves during init: the flywheel stays stopped until start.
 
-        telemetry.addLine("Main Teleop: Pedro drive, turret, intake and transfer");
+        telemetry.addLine("Red Teleop: Pedro drive, turret, intake and transfer");
         telemetry.addLine();
         telemetry.addLine("left stick    drive");
         telemetry.addLine("right stick   turn");

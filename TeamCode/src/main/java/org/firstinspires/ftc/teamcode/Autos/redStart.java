@@ -145,7 +145,7 @@ public class redStart extends OpMode {
         telemetry.update();
     }
 
-    /** Hands the ending pose to Main Teleop. */
+    /** Hands the ending pose to Red Teleop. */
     @Override
     public void stop() {
         if (follower != null) {
