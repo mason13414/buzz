@@ -37,22 +37,25 @@ public class BlueTeleop extends LinearOpMode {
 
     /**
      * The default goal point, in inches; dpad right on gamepad2 picks it.
-     * Red's (58, 52) mirrored across the field's x = 72 centre line.
+     * Red's (58, 52) mirrored across both centre lines: (144 - 58, 144 - 52).
      */
     private static final double GOAL1_X = 86.0;
-    private static final double GOAL1_Y = 52.0;
+    private static final double GOAL1_Y = 92.0;
 
     /**
      * The second goal point, in inches; dpad left on gamepad2 picks it.
-     * Red's (58, 90) mirrored across the field's x = 72 centre line.
+     * Red's (58, 90) mirrored across both centre lines: (144 - 58, 144 - 90).
      */
     private static final double GOAL2_X = 86.0;
-    private static final double GOAL2_Y = 90.0;
+    private static final double GOAL2_Y = 54.0;
 
-    /** Where this OpMode puts the robot at the start, in inches and degrees; red's (58, 44, 90) mirrored. */
+    /**
+     * Where this OpMode puts the robot at the start, in inches and degrees;
+     * red's (58, 44, 90) mirrored, which also turns the heading 180 degrees.
+     */
     private static final double START_X = 86.0;
-    private static final double START_Y = 44.0;
-    private static final double START_HEADING_DEG = 90.0;
+    private static final double START_Y = 100.0;
+    private static final double START_HEADING_DEG = 270.0;
 
     /** Each bump of gamepad2's dpad up/down trims the turret by this many degrees. */
     private static final double TRIM_DEG = 2.0;
@@ -77,8 +80,8 @@ public class BlueTeleop extends LinearOpMode {
 
     /** Where the hard reset puts the robot, in inches and degrees, for relocalizing against a known spot. */
     private static final double RESET_X = 134.5;
-    private static final double RESET_Y = 8.5;
-    private static final double RESET_HEADING_DEG = 90.0;
+    private static final double RESET_Y = 135.5;
+    private static final double RESET_HEADING_DEG = 270.0;
 
     private Robot robot;
 
@@ -137,11 +140,11 @@ public class BlueTeleop extends LinearOpMode {
         telemetry.addLine("              else transfer back at 0.7");
         telemetry.addLine("x             toggle servo 0.4 <-> 0");
         telemetry.addLine("dpad R        goal 1 (default)");
-        telemetry.addLine("dpad L        goal 2 (86, 90)");
+        telemetry.addLine("dpad L        goal 2 (86, 54)");
         telemetry.addLine("dpad U/D      trim turret 2 deg");
         telemetry.addLine("gamepad2 x    lock turret at 0 (failsafe, press again to release)");
         telemetry.addLine("gamepad2 y    re-zero turret encoder");
-        telemetry.addLine("dpad up       hard reset pose to 134.5, 8.5");
+        telemetry.addLine("dpad up       hard reset pose to 134.5, 135.5");
         telemetry.addLine("flywheel      speed follows the goal distance");
         telemetry.update();
 
