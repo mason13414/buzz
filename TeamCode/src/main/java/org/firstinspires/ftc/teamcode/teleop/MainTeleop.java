@@ -33,12 +33,12 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 public class MainTeleop extends LinearOpMode {
 
     /** Field point the turret aims at, in inches. */
-    private static final double GOAL_X = 6.0;
-    private static final double GOAL_Y = 138.0;
+    private static final double GOAL_X = 58.0;
+    private static final double GOAL_Y = 52.0;
 
     /** Where this OpMode puts the robot at the start, in inches and degrees. */
-    private static final double START_X = 137.0;
-    private static final double START_Y = 8.0;
+    private static final double START_X = 58.0;
+    private static final double START_Y = 44.0;
     private static final double START_HEADING_DEG = 90.0;
 
     /** Each bump of gamepad2's dpad trims the turret by this many degrees. */
