@@ -57,10 +57,10 @@ public class blueStart extends OpMode {
     private static final double FIELD_MIRROR_Y = 72.0;
 
     /** Flywheel speed for the whole auto, in the flywheel tuner's units. */
-    private static final double FLYWHEEL_SPEED = 1350.0;
+    private static final double FLYWHEEL_SPEED = 1325.0;
 
     /** How long the robot waits on the start pose while the flywheel spins up, in seconds. */
-    private static final double SPIN_UP_SECONDS = 2.0;
+    private static final double SPIN_UP_SECONDS = 3.0;
 
     /** How long the intake and the transfer run to feed the shot, in milliseconds. */
     private static final double SHOOT_MS = 2000.0;

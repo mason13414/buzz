@@ -42,7 +42,7 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 public class secondRed extends OpMode {
 
     /** Flywheel speed for the whole auto, in the flywheel tuner's units. */
-    private static final double FLYWHEEL_SPEED = 1350.0;
+    private static final double FLYWHEEL_SPEED = 1325.0;
 
     /** How long the robot holds the start pose before it moves, in seconds. */
     private static final double WAIT_SECONDS = 10.0;
