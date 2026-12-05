@@ -23,7 +23,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
  * goal in inches goes in, the flywheel speed in the tuner's units comes out
  * ({@link #flywheelSpeed}). The measured points are joined with straight
  * lines, so every distance the robot was tested at gets exactly the speed it
- * was tested with, and nothing ever leaves {@code 1300}..{@code 1750}.
+ * was tested with, and nothing ever leaves {@code 1325}..{@code 1750}.
  * {@link #setSpeed} is still what spins the flywheel, so nothing spins by
  * itself.
  */
@@ -56,7 +56,7 @@ public class Shooter {
     public static double flywheelOffset = 0.0;
 
     /** Slowest speed it may ask for: never under this. */
-    public static final double MIN_SPEED = 1300.0;
+    public static final double MIN_SPEED = 1325.0;
 
     /** Fastest speed it may ask for: never over this, so a bad distance cannot over-spin it. */
     public static final double MAX_SPEED = 1750.0;
@@ -64,18 +64,18 @@ public class Shooter {
     // ---- Distance to speed, from the measured shots. ----
 
     /** Distances the flywheel was measured at, in inches, nearest first. */
-    public static final double[] TABLE_DISTANCES = {15, 20, 25, 30, 35, 40, 45};
+    public static final double[] TABLE_DISTANCES = {15, 20, 25, 30, 40, 50};
 
     /** Speeds measured at those distances, in the tuner's units. */
-    public static final double[] TABLE_SPEEDS = {1300, 1350, 1400, 1450, 1550, 1650, 1750};
+    public static final double[] TABLE_SPEEDS = {1325, 1375, 1400, 1450, 1600, 1750};
 
     /**
      * Flywheel speed for a distance to the goal, in the tuner's units.
      * <p>
-     * Straight lines through the measured points: 15 in is 1300, 20 in is 1350,
-     * 25 in is 1400, 30 in is 1450, 35 in is 1550, 40 in is 1650 and 45 in
-     * is 1750. Closer than 15 in holds 1300 and farther than 45 in holds
-     * 1750, so it never goes under 1300 or over 1750.
+     * Straight lines through the measured points: 15 in is 1325, 20 in is 1375,
+     * 25 in is 1400, 30 in is 1450, 40 in is 1600 and 50 in is 1750. Closer
+     * than 15 in holds 1325 and farther than 50 in holds 1750, so it never goes
+     * under 1325 or over 1750.
      *
      * @param x distance from the robot to the goal, in inches
      */
