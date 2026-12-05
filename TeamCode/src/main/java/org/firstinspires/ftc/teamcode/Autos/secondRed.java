@@ -60,7 +60,7 @@ public class secondRed extends OpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     // Poses
-    private final Pose startPose = poseFactory.of(6, 133, 180);
+    private final Pose startPose = poseFactory.of(60, 133, 180);
     private final Pose scorePose = poseFactory.of(58, 114, 180);
     private final Pose parkPose = poseFactory.of(15, 120, 180);
 
