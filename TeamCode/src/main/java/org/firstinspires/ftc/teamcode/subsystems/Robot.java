@@ -11,8 +11,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * <p>
  * Driving is Pedro Pathing: the follower comes from {@link Constants#create} and
  * {@link #drive} feeds the sticks into it in manual mode. The turret, the intake,
- * the transfer and the shooter are the mechanisms wired here. Still gone because
- * no subsystem backs it: the {@code telemetry} handle.
+ * the transfer, the shooter and the toggle servo are the mechanisms wired here.
+ * Still gone because no subsystem backs it: the {@code telemetry} handle.
  * <p>
  * The goal the turret aims at and the pose the robot starts on are not decided
  * here: teleop passes them in, so this class never has an opinion about the field.
@@ -28,6 +28,7 @@ public class Robot {
     public final Intake intake;
     public final Feed feed;
     public final Shooter shooter;
+    public final ToggleServo toggleServo;
 
     public Robot(HardwareMap hardwareMap) {
         this.follower = Constants.create(hardwareMap);
@@ -35,6 +36,7 @@ public class Robot {
         this.intake = new Intake(hardwareMap);
         this.feed = new Feed(hardwareMap);
         this.shooter = new Shooter(hardwareMap);
+        this.toggleServo = new ToggleServo(hardwareMap);
     }
 
     /**

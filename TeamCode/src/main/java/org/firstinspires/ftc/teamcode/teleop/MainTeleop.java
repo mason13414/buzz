@@ -18,7 +18,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
  * <p>
  * gamepad1 drives and runs the mechanisms:
  * left stick drives, right stick turns, left bumper toggles the intake,
- * left trigger spits it backwards, right trigger shoots.
+ * left trigger spits it backwards, right trigger shoots,
+ * x toggles the servo between 0 and 0.3.
  * <p>
  * The intake is still a toggle: while it is on it runs at 0.7, easy on the
  * wheels, and holding the right trigger raises it to full power. The transfer
@@ -61,6 +62,7 @@ public class MainTeleop extends LinearOpMode {
 
     /** Edge detection so one button press is one action, not one per loop. */
     private boolean prevLeftBumper = false;
+    private boolean prevToggleServoButton = false;
     private boolean prevTrimLeft = false;
     private boolean prevTrimRight = false;
     private boolean prevResetTurret = false;
@@ -80,8 +82,9 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine("left trigger  spit intake backwards");
         telemetry.addLine("right trigger shoot: intake + transfer full");
         telemetry.addLine("              else transfer back at 0.7");
+        telemetry.addLine("x             toggle servo 0 <-> 0.3");
         telemetry.addLine("dpad L/R      trim turret 2 deg");
-        telemetry.addLine("x             re-zero turret encoder");
+        telemetry.addLine("gamepad2 x    re-zero turret encoder");
         telemetry.update();
 
         waitForStart();
@@ -99,6 +102,12 @@ public class MainTeleop extends LinearOpMode {
                 intakeOn = !intakeOn;
             }
             prevLeftBumper = gamepad1.left_bumper;
+
+            // One press flips the servo to the other end: 0 to 0.3, or back.
+            if (gamepad1.x && !prevToggleServoButton) {
+                robot.toggleServo.toggle();
+            }
+            prevToggleServoButton = gamepad1.x;
 
             // The right trigger is the shot: it speeds the intake up and runs
             // the transfer full power forward while it is held.
@@ -155,6 +164,8 @@ public class MainTeleop extends LinearOpMode {
                     robot.shooter.getSpeed(), robot.shooter.getTargetSpeed());
             telemetry.addData("transfer", "%s  power %.2f",
                     shooting ? "shooting" : "backwards", robot.feed.getPower());
+            telemetry.addData("toggle servo", "target %.2f  position %.2f",
+                    robot.toggleServo.getTargetPosition(), robot.toggleServo.getPosition());
             telemetry.update();
         }
 
