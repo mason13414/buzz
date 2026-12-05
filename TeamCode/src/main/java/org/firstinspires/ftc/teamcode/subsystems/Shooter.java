@@ -19,10 +19,13 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
  * A flywheel is never run on a hand-mixed power. Nothing spins by itself
  * either: {@link #setSpeed} is what spins it, and the OpModes decide when.
  * <p>
- * The speed comes from a quartic regression measured on the robot: the
- * distance to the goal in inches goes in, the flywheel speed in the tuner's
- * units comes out ({@link #flywheelSpeed}). {@link #setSpeed} is still what
- * spins the flywheel, so nothing spins by itself.
+ * The speed comes from a table measured on the robot: the distance to the
+ * goal in inches goes in, the flywheel speed in the tuner's units comes out
+ * ({@link #flywheelSpeed}). The measured points are joined with straight
+ * lines, so every distance the robot was tested at gets exactly the speed it
+ * was tested with, and nothing ever leaves {@code 1300}..{@code 1750}.
+ * {@link #setSpeed} is still what spins the flywheel, so nothing spins by
+ * itself.
  */
 public class Shooter {
 
@@ -43,7 +46,7 @@ public class Shooter {
     /** Feedforward gain, the one that actually holds the speed. */
     public static final double F = 12.0;
 
-    // ---- Distance to speed, from the measured shots. ----
+    // ---- Offset and limits. ----
 
     /**
      * Trim added to every flywheel speed, in the tuner's units. Positive spins
@@ -52,29 +55,50 @@ public class Shooter {
      */
     public static double flywheelOffset = 0.0;
 
-    /** Slowest speed the regression may ask for. */
-    public static final double MIN_SPEED = 0.0;
+    /** Slowest speed it may ask for: never under this. */
+    public static final double MIN_SPEED = 1300.0;
 
-    /** Fastest speed the regression may ask for, so a bad distance cannot over-spin it. */
-    public static final double MAX_SPEED = 2500.0;
+    /** Fastest speed it may ask for: never over this, so a bad distance cannot over-spin it. */
+    public static final double MAX_SPEED = 1750.0;
+
+    // ---- Distance to speed, from the measured shots. ----
+
+    /** Distances the flywheel was measured at, in inches, nearest first. */
+    public static final double[] TABLE_DISTANCES = {15, 20, 25, 30, 35, 40, 45};
+
+    /** Speeds measured at those distances, in the tuner's units. */
+    public static final double[] TABLE_SPEEDS = {1300, 1350, 1400, 1450, 1550, 1650, 1750};
 
     /**
      * Flywheel speed for a distance to the goal, in the tuner's units.
+     * <p>
+     * Straight lines through the measured points: 15 in is 1300, 20 in is 1350,
+     * 25 in is 1400, 30 in is 1450, 35 in is 1550, 40 in is 1650 and 45 in
+     * is 1750. Closer than 15 in holds 1300 and farther than 45 in holds
+     * 1750, so it never goes under 1300 or over 1750.
      *
      * @param x distance from the robot to the goal, in inches
      */
     public static double flywheelSpeed(double x) {
-        double base =
-                0.315496 * Math.pow(x, 2)
-                        - 4.01349 * x
-                        + 1298.0456;
+        double base;
+        if (x <= TABLE_DISTANCES[0]) {
+            base = TABLE_SPEEDS[0];
+        } else if (x >= TABLE_DISTANCES[TABLE_DISTANCES.length - 1]) {
+            base = TABLE_SPEEDS[TABLE_SPEEDS.length - 1];
+        } else {
+            int i = 0;
+            while (x > TABLE_DISTANCES[i + 1]) {
+                i++;
+            }
+            double t = (x - TABLE_DISTANCES[i])
+                    / (TABLE_DISTANCES[i + 1] - TABLE_DISTANCES[i]);
+            base = TABLE_SPEEDS[i] + t * (TABLE_SPEEDS[i + 1] - TABLE_SPEEDS[i]);
+        }
 
-        double rpm = base + flywheelOffset;
-
-        return clamp(rpm, MIN_SPEED, MAX_SPEED);
+        return clamp(base + flywheelOffset, MIN_SPEED, MAX_SPEED);
     }
 
-    // ---- The Desmos quadratic fit, kept next to the quartic. ----
+    // ---- The old regressions, kept next to the measured table. ----
 
     /** Quadratic term of the Desmos fit. */
     public static final double QUADRATIC_A = 0.315496;
@@ -87,7 +111,8 @@ public class Shooter {
 
     /**
      * The Desmos quadratic fit, y = A x^2 + B x + C, with the same offset and
-     * clamp as {@link #flywheelSpeed}.
+     * clamp as {@link #flywheelSpeed}. Not what Main Teleop drives; kept for
+     * comparison with the measured table.
      *
      * @param x distance from the robot to the goal, in inches
      */
@@ -99,8 +124,8 @@ public class Shooter {
     }
 
     /**
-     * The old name for {@link #flywheelSpeed}, kept so a caller written before
-     * the quartic still compiles; new code should call {@link #flywheelSpeed}.
+     * The old name for {@link #flywheelSpeed}, kept so older callers still
+     * compile; new code should call {@link #flywheelSpeed}.
      */
     public static double speedForDistance(double inches) {
         return flywheelSpeed(inches);
