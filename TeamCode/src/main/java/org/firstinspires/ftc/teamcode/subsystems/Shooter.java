@@ -76,6 +76,30 @@ public class Shooter {
         return clamp(rpm, MIN_SPEED, MAX_SPEED);
     }
 
+    // ---- The Desmos quadratic fit, kept next to the quartic. ----
+
+    /** Quadratic term of the Desmos fit. */
+    public static final double QUADRATIC_A = 0.315496;
+
+    /** Linear term of the Desmos fit. */
+    public static final double QUADRATIC_B = -4.01349;
+
+    /** Constant term of the Desmos fit. */
+    public static final double QUADRATIC_C = 1298.0456;
+
+    /**
+     * The Desmos quadratic fit, y = A x^2 + B x + C, with the same offset and
+     * clamp as {@link #flywheelSpeed}.
+     *
+     * @param x distance from the robot to the goal, in inches
+     */
+    public static double quadraticSpeed(double x) {
+        double base = QUADRATIC_A * x * x + QUADRATIC_B * x + QUADRATIC_C;
+        double rpm = base + flywheelOffset;
+
+        return clamp(rpm, MIN_SPEED, MAX_SPEED);
+    }
+
     /**
      * The old name for {@link #flywheelSpeed}, kept so a caller written before
      * the quartic still compiles; new code should call {@link #flywheelSpeed}.
