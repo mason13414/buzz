@@ -40,7 +40,7 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
  * {@code turret.setTargetAngle(0)} instead of {@code turret.update()} — two
  * updates per loop would tick the Pinpoint twice and run the pose fast.
  * <p>
- * When the OpMode ends the pose is written to {@link OpModeStorage} so Main
+ * When the OpMode ends the pose is written to {@link OpModeStorage} so Red
  * Teleop starts where this auto finished.
  */
 @Autonomous
@@ -145,7 +145,7 @@ public class redStart extends OpMode {
         telemetry.update();
     }
 
-    /** Hands the ending pose to Main Teleop. */
+    /** Hands the ending pose to Red Teleop. */
     @Override
     public void stop() {
         if (follower != null) {

@@ -91,7 +91,7 @@ public class SpeedFromDistanceTuner extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
-            // Pedro manual mode, exactly as MainTeleop drives: the test must
+            // Pedro manual mode, exactly as RedTeleop drives: the test must
             // drive the same way the match will.
             double forward = -gamepad1.left_stick_y;
             double lateral = -gamepad1.left_stick_x;

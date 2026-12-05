@@ -35,7 +35,7 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
  * would update the follower a second time in its own {@code update()}, so this
  * auto commands the turret with {@code setTargetAngle(0)} instead.
  * <p>
- * When the OpMode ends the pose is written to {@link OpModeStorage} so Main
+ * When the OpMode ends the pose is written to {@link OpModeStorage} so Red
  * Teleop starts where this auto finished.
  */
 @Autonomous
@@ -141,7 +141,7 @@ public class secondRed extends OpMode {
         telemetry.update();
     }
 
-    /** Hands the ending pose to Main Teleop. */
+    /** Hands the ending pose to Red Teleop. */
     @Override
     public void stop() {
         if (follower != null) {

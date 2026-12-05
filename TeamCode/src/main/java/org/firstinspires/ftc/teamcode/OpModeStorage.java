@@ -6,7 +6,7 @@ import com.pedropathing.math.Pose;
  * State handed from one OpMode to the next.
  * <p>
  * Pedro does not carry the robot's pose out of an auto by itself, so the auto
- * writes where it finished into {@link #autonomousEndPose} and Main Teleop reads
+ * writes where it finished into {@link #autonomousEndPose} and Red Teleop reads
  * it back. The value lives as long as the robot controller app does: a restart
  * or a power cycle clears it.
  */

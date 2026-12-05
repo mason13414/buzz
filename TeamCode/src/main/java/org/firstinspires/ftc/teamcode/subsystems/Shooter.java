@@ -111,7 +111,7 @@ public class Shooter {
 
     /**
      * The Desmos quadratic fit, y = A x^2 + B x + C, with the same offset and
-     * clamp as {@link #flywheelSpeed}. Not what Main Teleop drives; kept for
+     * clamp as {@link #flywheelSpeed}. Not what Red Teleop drives; kept for
      * comparison with the measured table.
      *
      * @param x distance from the robot to the goal, in inches
