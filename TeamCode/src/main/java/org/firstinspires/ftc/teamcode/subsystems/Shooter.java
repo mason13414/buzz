@@ -65,11 +65,9 @@ public class Shooter {
      */
     public static double flywheelSpeed(double x) {
         double base =
-                -0.00000300481 * Math.pow(x, 4)
-                        + 0.0011651 * Math.pow(x, 3)
-                        - 0.176416 * Math.pow(x, 2)
-                        + 18.89828 * x
-                        + 777.77778;
+                0.315496 * Math.pow(x, 2)
+                        - 4.01349 * x
+                        + 1298.0456;
 
         double rpm = base + flywheelOffset;
 
