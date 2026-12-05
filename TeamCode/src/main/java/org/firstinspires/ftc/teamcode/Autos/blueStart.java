@@ -10,7 +10,6 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.OpModeStorage;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
 
 import static com.pedropathing.api.Paths.curve;
@@ -69,9 +68,6 @@ public class blueStart extends OpMode {
     /** Heading the turret is held at for the whole auto, in degrees. */
     private static final double TURRET_HOLD_DEG = 0.0;
 
-    /** Fraction of the drivetrain's top speed the park path is driven at: 20 percent. */
-    private static final double PARK_SPEED = 0.2;
-
     private Robot robot;
     private Follower follower;
 
@@ -92,11 +88,8 @@ public class blueStart extends OpMode {
         return line(startPose, scorePose).linear(startPose, scorePose);
     }
 
-    /** The park path, held to {@link #PARK_SPEED} of the top speed so the finish is gentle. */
     private Path park() {
-        return curve(scorePose, parkControlPose, parkPose)
-                .linear(scorePose, parkPose)
-                .with(Constants.foresightConfig.maxPathSpeed.at(PARK_SPEED));
+        return curve(scorePose, parkControlPose, parkPose).linear(scorePose, parkPose);
     }
 
     /** Runs the intake and the transfer together for {@link #SHOOT_MS}, then stops both. */
