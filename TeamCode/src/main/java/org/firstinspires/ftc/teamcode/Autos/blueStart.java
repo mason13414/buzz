@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.OpModeStorage;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
 
 import static com.pedropathing.api.Paths.curve;
@@ -68,6 +69,9 @@ public class blueStart extends OpMode {
     /** Heading the turret is held at for the whole auto, in degrees. */
     private static final double TURRET_HOLD_DEG = 0.0;
 
+    /** Fraction of the drivetrain's top speed the park path is driven at: 20 percent. */
+    private static final double PARK_SPEED = 0.2;
+
     private Robot robot;
     private Follower follower;
 
@@ -78,7 +82,7 @@ public class blueStart extends OpMode {
     // Poses
     private final Pose startPose = poseFactory.of(59, 8, 90);
     private final Pose scorePose = poseFactory.of(59, 29, 90);
-    private final Pose parkPose = poseFactory.of(16, 95, 90);
+    private final Pose parkPose = poseFactory.of(16, 95, 360);
 
     /** Control point that bends the park path; it pulls the curve toward it, the robot does not stop here. */
     private final Pose parkControlPose = poseFactory.of(16, 22, 90);
@@ -88,8 +92,11 @@ public class blueStart extends OpMode {
         return line(startPose, scorePose).linear(startPose, scorePose);
     }
 
+    /** The park path, held to {@link #PARK_SPEED} of the top speed so the finish is gentle. */
     private Path park() {
-        return curve(scorePose, parkControlPose, parkPose).linear(scorePose, parkPose);
+        return curve(scorePose, parkControlPose, parkPose)
+                .linear(scorePose, parkPose)
+                .with(Constants.foresightConfig.maxPathSpeed.at(PARK_SPEED));
     }
 
     /** Runs the intake and the transfer together for {@link #SHOOT_MS}, then stops both. */
