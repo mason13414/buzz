@@ -22,9 +22,10 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 /**
  * The red-side autonomous, written as one Ivy command sequence.
  * <p>
- * On start the flywheel spins up to {@link #FLYWHEEL_SPEED}, the robot drives to
- * the score pose, runs the intake and the transfer together for
- * {@link #SHOOT_MS}, then parks. The turret does not aim in this auto: it is
+ * On start the flywheel spins up to {@link #FLYWHEEL_SPEED} and the auto waits
+ * {@link #SPIN_UP_MS} for it to get there, then the robot drives to the score
+ * pose, runs the intake and the transfer together for {@link #SHOOT_MS}, then
+ * parks. The turret does not aim in this auto: it is
  * held at {@code 0} degrees the whole way, so the shot relies on the robot's own
  * heading.
  * <p>
@@ -46,6 +47,9 @@ public class redStart extends OpMode {
 
     /** Flywheel speed for the whole auto, in the flywheel tuner's units. */
     private static final double FLYWHEEL_SPEED = 1350.0;
+
+    /** How long the robot waits on the start pose while the flywheel spins up, in milliseconds. */
+    private static final double SPIN_UP_MS = 1000.0;
 
     /** How long the intake and the transfer run to feed the shot, in milliseconds. */
     private static final double SHOOT_MS = 2000.0;
@@ -91,6 +95,7 @@ public class redStart extends OpMode {
     private Command autoRoutine() {
         return sequential(
                 instant(() -> robot.shooter.setSpeed(FLYWHEEL_SPEED)),
+                waitMs(SPIN_UP_MS),
                 follow(follower, startToScore()),
                 shoot(),
                 follow(follower, park()),

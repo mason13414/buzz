@@ -60,6 +60,11 @@ public class MainTeleop extends LinearOpMode {
     /** Rounding step for the flywheel speed, so a drifting pose does not rewrite it every loop. */
     private static final double FLYWHEEL_STEP = 5.0;
 
+    /** Where the hard reset puts the robot, in inches and degrees, for relocalizing against a known spot. */
+    private static final double RESET_X = 9.5;
+    private static final double RESET_Y = 8.5;
+    private static final double RESET_HEADING_DEG = 90.0;
+
     private Robot robot;
 
     private boolean intakeOn = false;
@@ -70,6 +75,7 @@ public class MainTeleop extends LinearOpMode {
     private boolean prevTrimLeft = false;
     private boolean prevTrimRight = false;
     private boolean prevResetTurret = false;
+    private boolean prevResetPose = false;
 
     /** Distance from a pose to the goal, in inches. */
     private static double distanceToGoal(Pose pose) {
@@ -110,6 +116,7 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine("x             toggle servo 0.4 <-> 0");
         telemetry.addLine("dpad L/R      trim turret 2 deg");
         telemetry.addLine("gamepad2 x    re-zero turret encoder");
+        telemetry.addLine("dpad up       hard reset pose to 9.5, 8.5");
         telemetry.addLine("flywheel      speed follows the goal distance");
         telemetry.update();
 
@@ -169,6 +176,13 @@ public class MainTeleop extends LinearOpMode {
                 robot.turret.resetEncoder();
             }
             prevResetTurret = gamepad2.x;
+
+            // Hard reset: put the pose back on a known spot, in case the
+            // localizer has drifted over the match.
+            if (gamepad1.dpad_up && !prevResetPose) {
+                robot.setPose(new Pose(RESET_X, RESET_Y, Math.toRadians(RESET_HEADING_DEG)));
+            }
+            prevResetPose = gamepad1.dpad_up;
 
             // Updates the pose, then points the turret at the goal.
             robot.turret.update();
