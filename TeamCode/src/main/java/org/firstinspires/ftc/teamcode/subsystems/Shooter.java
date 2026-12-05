@@ -38,7 +38,7 @@ public class Shooter {
     // ---- The final gains, from the flywheel tuner. ----
 
     /** Prop gain, in the tuner's units. */
-    public static final double P = 25.0;
+    public static final double P = 30.0;
     /** Integral gain: a flywheel does not need it, and it winds up. */
     public static final double I = 0.0;
     /** Derivative gain: a flywheel does not need it either. */

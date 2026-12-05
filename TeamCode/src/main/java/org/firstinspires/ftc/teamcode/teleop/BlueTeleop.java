@@ -24,8 +24,9 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
  * x toggles the servo between 0 and 0.4.
  * <p>
  * The intake is still a toggle: while it is on it runs at 0.7, easy on the
- * wheels, and holding the right trigger raises it to full power. The transfer
- * idles backwards at 0.7 and runs full power forward while the trigger is held.
+ * wheels, and holding the right trigger runs it at 0.5. The transfer idles
+ * backwards at 0.7 and runs forward at 0.5 while the trigger is held, slow
+ * enough that the flywheel keeps up and the shots stay consistent.
  * gamepad2 aims: dpad right picks goal 1, dpad left picks goal 2, dpad up/down
  * trim the turret, y re-zeros its encoder, and x is the failsafe that locks the
  * turret at zero and stops it aiming until it is pressed again.
@@ -70,11 +71,11 @@ public class BlueTeleop extends LinearOpMode {
     /** Transfer power while the right trigger is released: 0.7 backwards. */
     private static final double TRANSFER_IDLE_POWER = -0.7;
 
-    /** Intake and transfer power while the right trigger is held: shoot, faster intake. */
-    private static final double SHOOT_POWER = 1.0;
+    /** Intake and transfer power while the right trigger is held: 0.5, slow enough to shoot steadily. */
+    private static final double SHOOT_POWER = 0.5;
 
     /** The one flywheel speed both teleops run at, in the tuner's units. */
-    private static final double FLYWHEEL_SPEED = 1325.0;
+    private static final double FLYWHEEL_SPEED = 1350.0;
 
     /** Where the hard reset puts the robot, in inches and degrees, for relocalizing against a known spot. */
     private static final double RESET_X = 134.5;
@@ -129,7 +130,7 @@ public class BlueTeleop extends LinearOpMode {
         telemetry.addLine("right stick   turn");
         telemetry.addLine("left bumper   toggle intake (runs at 0.7)");
         telemetry.addLine("left trigger  spit intake backwards");
-        telemetry.addLine("right trigger shoot: intake + transfer full");
+        telemetry.addLine("right trigger shoot: intake + transfer at 0.5");
         telemetry.addLine("              else transfer back at 0.7");
         telemetry.addLine("x             toggle servo 0.4 <-> 0");
         telemetry.addLine("dpad R        goal 1 (default)");
@@ -138,7 +139,7 @@ public class BlueTeleop extends LinearOpMode {
         telemetry.addLine("gamepad2 x    lock turret at 0 (failsafe, press again to release)");
         telemetry.addLine("gamepad2 y    re-zero turret encoder");
         telemetry.addLine("dpad up       hard reset pose to 134.5, 135.5");
-        telemetry.addLine("flywheel      fixed at 1325");
+        telemetry.addLine("flywheel      fixed at 1350");
         telemetry.update();
 
         waitForStart();
@@ -178,7 +179,7 @@ public class BlueTeleop extends LinearOpMode {
             }
 
             if (shooting) {
-                robot.feed.run();
+                robot.feed.setPower(SHOOT_POWER);
             } else {
                 robot.feed.setPower(TRANSFER_IDLE_POWER);
             }
