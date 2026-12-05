@@ -31,8 +31,8 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
  * <p>
  * On start the flywheel spins up to {@link #FLYWHEEL_SPEED} and the auto waits
  * {@link #SPIN_UP_SECONDS} for it to get there, then the robot drives to the score
- * pose, runs the intake and the transfer together for {@link #SHOOT_MS}, then
- * parks. The turret does not aim in this auto: it is
+ * pose, runs the intake and the transfer together at {@link #SHOOT_POWER} for
+ * {@link #SHOOT_MS}, then parks. The turret does not aim in this auto: it is
  * held at {@code 0} degrees the whole way, so the shot relies on the robot's own
  * heading.
  * <p>
@@ -65,6 +65,9 @@ public class blueStart extends OpMode {
     /** How long the intake and the transfer run to feed the shot, in milliseconds. */
     private static final double SHOOT_MS = 2000.0;
 
+    /** Intake and transfer power while feeding the shot: 0.75, so the flywheel keeps up. */
+    private static final double SHOOT_POWER = 0.75;
+
     /** Heading the turret is held at for the whole auto, in degrees. */
     private static final double TURRET_HOLD_DEG = 0.0;
 
@@ -92,12 +95,12 @@ public class blueStart extends OpMode {
         return curve(scorePose, parkControlPose, parkPose).linear(scorePose, parkPose);
     }
 
-    /** Runs the intake and the transfer together for {@link #SHOOT_MS}, then stops both. */
+    /** Runs the intake and the transfer together at {@link #SHOOT_POWER} for {@link #SHOOT_MS}, then stops both. */
     private Command shoot() {
         return sequential(
                 instant(() -> {
-                    robot.intake.run();
-                    robot.feed.run();
+                    robot.intake.setPower(SHOOT_POWER);
+                    robot.feed.setPower(SHOOT_POWER);
                 }),
                 waitMs(SHOOT_MS),
                 instant(() -> {
