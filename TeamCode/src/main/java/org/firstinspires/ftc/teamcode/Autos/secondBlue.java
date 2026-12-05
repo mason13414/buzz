@@ -72,7 +72,7 @@ public class secondBlue extends OpMode {
     // Poses. Headings are Pedro headings: 270 faces -y, down the field.
     private final Pose startPose = poseFactory.of(60, 133, 270);
     private final Pose scorePose = poseFactory.of(58, 114, 270);
-    private final Pose parkPose = poseFactory.of(15, 120, 270);
+    private final Pose parkPose = poseFactory.of(15, 120, 180);
 
     // Path methods
     private Path startToScore() {
