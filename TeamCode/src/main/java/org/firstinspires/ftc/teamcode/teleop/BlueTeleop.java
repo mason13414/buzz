@@ -6,7 +6,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
-import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 /**
  * The blue teleop: the red teleop's field points mirrored across the field. Pedro Pathing drive, the turret, the intake and the transfer.
@@ -14,10 +13,9 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  * This is where the field is decided: the point the turret aims at and the pose
  * the robot starts on live here, and the subsystems just do what they are told.
  * <p>
- * The flywheel speed follows the measured distance: the robot's pose gives the
- * distance to the goal and {@link Shooter#speedForDistance} turns that into a
- * speed, re-sent every loop as the robot drives. Still gone because no
- * subsystem backs them: the ready-to-shoot check and the
+ * The flywheel holds one speed, {@link #FLYWHEEL_SPEED}, wherever the robot is
+ * on the field; the goal distance is still shown in telemetry. Still gone
+ * because no subsystem backs them: the ready-to-shoot check and the
  * {@code FancyButton}/{@code RobotSide} helpers.
  * <p>
  * gamepad1 drives and runs the mechanisms:
@@ -75,8 +73,8 @@ public class BlueTeleop extends LinearOpMode {
     /** Intake and transfer power while the right trigger is held: shoot, faster intake. */
     private static final double SHOOT_POWER = 1.0;
 
-    /** Rounding step for the flywheel speed, so a drifting pose does not rewrite it every loop. */
-    private static final double FLYWHEEL_STEP = 5.0;
+    /** The one flywheel speed both teleops run at, in the tuner's units. */
+    private static final double FLYWHEEL_SPEED = 1325.0;
 
     /** Where the hard reset puts the robot, in inches and degrees, for relocalizing against a known spot. */
     private static final double RESET_X = 134.5;
@@ -107,11 +105,6 @@ public class BlueTeleop extends LinearOpMode {
     /** Distance from a pose to the active goal, in inches. */
     private static double distanceToGoal(Pose pose, double goalX, double goalY) {
         return Math.hypot(goalX - pose.x(), goalY - pose.y());
-    }
-
-    /** Flywheel speed for a distance, in the tuner's units, from the measured table. */
-    private static double flywheelSpeedFor(double distanceInches) {
-        return Math.round(Shooter.speedForDistance(distanceInches) / FLYWHEEL_STEP) * FLYWHEEL_STEP;
     }
 
     @Override
@@ -145,7 +138,7 @@ public class BlueTeleop extends LinearOpMode {
         telemetry.addLine("gamepad2 x    lock turret at 0 (failsafe, press again to release)");
         telemetry.addLine("gamepad2 y    re-zero turret encoder");
         telemetry.addLine("dpad up       hard reset pose to 134.5, 135.5");
-        telemetry.addLine("flywheel      speed follows the goal distance");
+        telemetry.addLine("flywheel      fixed at 1325");
         telemetry.update();
 
         waitForStart();
@@ -245,9 +238,8 @@ public class BlueTeleop extends LinearOpMode {
 
             Pose pose = robot.getPose();
 
-            // The shot gets harder as the robot backs off, so follow the distance.
             double goalDistance = distanceToGoal(pose, goalX, goalY);
-            robot.shooter.setSpeed(flywheelSpeedFor(goalDistance));
+            robot.shooter.setSpeed(FLYWHEEL_SPEED);
 
             telemetry.addData("pose", "x %.1f  y %.1f  heading %.1f deg",
                     pose.x(), pose.y(), Math.toDegrees(pose.heading()));
