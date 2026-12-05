@@ -19,9 +19,10 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
  * A flywheel is never run on a hand-mixed power. Nothing spins by itself
  * either: {@link #setSpeed} is what spins it, and the OpModes decide when.
  * <p>
- * There is no distance-to-speed table here yet: that is being measured, and
- * {@link #setSpeed} is what the tuner and the teleop will both call once it
- * exists.
+ * The speed comes from a quadratic regression measured on the robot: the
+ * distance to the goal in inches goes in, the flywheel speed in the tuner's
+ * units comes out ({@link #speedForDistance}). {@link #setSpeed} is still what
+ * spins the flywheel, so nothing spins by itself.
  */
 public class Shooter {
 
@@ -41,6 +42,25 @@ public class Shooter {
     public static final double D = 0.0;
     /** Feedforward gain, the one that actually holds the speed. */
     public static final double F = 12.0;
+
+    // ---- Distance to speed, from the measured shots: y = A x^2 + B x + C. ----
+
+    /** Quadratic term of the distance-to-speed regression. */
+    public static final double SPEED_A = 0.315496;
+    /** Linear term of the distance-to-speed regression. */
+    public static final double SPEED_B = -4.01349;
+    /** Constant term of the distance-to-speed regression. */
+    public static final double SPEED_C = 1298.0456;
+
+    /**
+     * Flywheel speed for a distance to the goal, in the tuner's units.
+     *
+     * @param inches distance from the robot to the goal, in inches
+     */
+    public static double speedForDistance(double inches) {
+        double speed = SPEED_A * inches * inches + SPEED_B * inches + SPEED_C;
+        return Math.max(0, speed);
+    }
 
     private final DcMotorEx motor;
 
