@@ -28,21 +28,26 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  * The intake is still a toggle: while it is on it runs at 0.7, easy on the
  * wheels, and holding the right trigger raises it to full power. The transfer
  * idles backwards at 0.7 and runs full power forward while the trigger is held.
- * gamepad2 aims: dpad left/right trim the turret, x re-zeros its encoder.
+ * gamepad2 aims: dpad right picks goal 1, dpad left picks goal 2, dpad up/down
+ * trim the turret, x re-zeros its encoder.
  */
 @TeleOp(name = "Main Teleop", group = "Teleop")
 public class MainTeleop extends LinearOpMode {
 
-    /** Field point the turret aims at, in inches. */
-    private static final double GOAL_X = 58.0;
-    private static final double GOAL_Y = 52.0;
+    /** The default goal point, in inches; dpad right on gamepad2 picks it. */
+    private static final double GOAL1_X = 58.0;
+    private static final double GOAL1_Y = 52.0;
+
+    /** The second goal point, in inches; dpad left on gamepad2 picks it. */
+    private static final double GOAL2_X = 58.0;
+    private static final double GOAL2_Y = 90.0;
 
     /** Where this OpMode puts the robot at the start, in inches and degrees. */
     private static final double START_X = 58.0;
     private static final double START_Y = 44.0;
     private static final double START_HEADING_DEG = 90.0;
 
-    /** Each bump of gamepad2's dpad trims the turret by this many degrees. */
+    /** Each bump of gamepad2's dpad up/down trims the turret by this many degrees. */
     private static final double TRIM_DEG = 2.0;
 
     /** Close enough to call the turret on target, in degrees. */
@@ -69,17 +74,22 @@ public class MainTeleop extends LinearOpMode {
 
     private boolean intakeOn = false;
 
+    /** True when goal 2 is selected; goal 1 is the default. */
+    private boolean secondGoal = false;
+
     /** Edge detection so one button press is one action, not one per loop. */
     private boolean prevLeftBumper = false;
     private boolean prevToggleServoButton = false;
-    private boolean prevTrimLeft = false;
-    private boolean prevTrimRight = false;
+    private boolean prevTrimUp = false;
+    private boolean prevTrimDown = false;
+    private boolean prevGoal1 = false;
+    private boolean prevGoal2 = false;
     private boolean prevResetTurret = false;
     private boolean prevResetPose = false;
 
-    /** Distance from a pose to the goal, in inches. */
-    private static double distanceToGoal(Pose pose) {
-        return Math.hypot(GOAL_X - pose.x(), GOAL_Y - pose.y());
+    /** Distance from a pose to the active goal, in inches. */
+    private static double distanceToGoal(Pose pose, double goalX, double goalY) {
+        return Math.hypot(goalX - pose.x(), goalY - pose.y());
     }
 
     /** Flywheel speed for a distance, in the tuner's units, from the measured table. */
@@ -101,8 +111,6 @@ public class MainTeleop extends LinearOpMode {
             robot.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
         }
 
-        robot.turret.setGoal(GOAL_X, GOAL_Y);
-
         // Nothing moves during init: the flywheel stays stopped until start.
 
         telemetry.addLine("Main Teleop: Pedro drive, turret, intake and transfer");
@@ -114,7 +122,9 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine("right trigger shoot: intake + transfer full");
         telemetry.addLine("              else transfer back at 0.7");
         telemetry.addLine("x             toggle servo 0.4 <-> 0");
-        telemetry.addLine("dpad L/R      trim turret 2 deg");
+        telemetry.addLine("dpad R        goal 1 (default)");
+        telemetry.addLine("dpad L        goal 2 (58, 90)");
+        telemetry.addLine("dpad U/D      trim turret 2 deg");
         telemetry.addLine("gamepad2 x    re-zero turret encoder");
         telemetry.addLine("dpad up       hard reset pose to 9.5, 8.5");
         telemetry.addLine("flywheel      speed follows the goal distance");
@@ -162,15 +172,26 @@ public class MainTeleop extends LinearOpMode {
                 robot.feed.setPower(TRANSFER_IDLE_POWER);
             }
 
-            if (gamepad2.dpad_left && !prevTrimLeft) {
+            if (gamepad2.dpad_up && !prevTrimUp) {
                 robot.turret.adjustTarget(TRIM_DEG);
             }
-            prevTrimLeft = gamepad2.dpad_left;
+            prevTrimUp = gamepad2.dpad_up;
 
-            if (gamepad2.dpad_right && !prevTrimRight) {
+            if (gamepad2.dpad_down && !prevTrimDown) {
                 robot.turret.adjustTarget(-TRIM_DEG);
             }
-            prevTrimRight = gamepad2.dpad_right;
+            prevTrimDown = gamepad2.dpad_down;
+
+            // Goal selection: right picks the default goal, left the second one.
+            if (gamepad2.dpad_right && !prevGoal1) {
+                secondGoal = false;
+            }
+            prevGoal1 = gamepad2.dpad_right;
+
+            if (gamepad2.dpad_left && !prevGoal2) {
+                secondGoal = true;
+            }
+            prevGoal2 = gamepad2.dpad_left;
 
             if (gamepad2.x && !prevResetTurret) {
                 robot.turret.resetEncoder();
@@ -184,13 +205,18 @@ public class MainTeleop extends LinearOpMode {
             }
             prevResetPose = gamepad1.dpad_up;
 
+            // Point the turret at whichever goal is selected.
+            double goalX = secondGoal ? GOAL2_X : GOAL1_X;
+            double goalY = secondGoal ? GOAL2_Y : GOAL1_Y;
+            robot.turret.setGoal(goalX, goalY);
+
             // Updates the pose, then points the turret at the goal.
             robot.turret.update();
 
             Pose pose = robot.getPose();
 
             // The shot gets harder as the robot backs off, so follow the distance.
-            double goalDistance = distanceToGoal(pose);
+            double goalDistance = distanceToGoal(pose, goalX, goalY);
             robot.shooter.setSpeed(flywheelSpeedFor(goalDistance));
 
             telemetry.addData("pose", "x %.1f  y %.1f  heading %.1f deg",
@@ -204,6 +230,8 @@ public class MainTeleop extends LinearOpMode {
             telemetry.addData("intake", "%s  power %.2f",
                     !intakeOn ? "off" : shooting ? "shooting" : "idle",
                     robot.intake.getPower());
+            telemetry.addData("goal", "%.0f, %.0f  (goal %s)",
+                    goalX, goalY, secondGoal ? "2" : "1");
             telemetry.addData("goal distance", "%.1f in", goalDistance);
             telemetry.addData("flywheel", "%.0f of %.0f",
                     robot.shooter.getSpeed(), robot.shooter.getTargetSpeed());
