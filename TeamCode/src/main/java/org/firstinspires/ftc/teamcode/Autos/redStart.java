@@ -64,9 +64,9 @@ public class redStart extends OpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     // Poses
-    private final Pose startPose = poseFactory.of(24, 24, 0);
-    private final Pose scorePose = poseFactory.of(48, 48, 90);
-    private final Pose parkPose = poseFactory.of(72, 48, 90);
+    private final Pose startPose = poseFactory.of(59, 8, 90);
+    private final Pose scorePose = poseFactory.of(59, 29, 90);
+    private final Pose parkPose = poseFactory.of(16, 95, 90);
 
     /** Control point that bends the park path; it pulls the curve toward it, the robot does not stop here. */
     private final Pose parkControlPose = poseFactory.of(16, 22, 90);
