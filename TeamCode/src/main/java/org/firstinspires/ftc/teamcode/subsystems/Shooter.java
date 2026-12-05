@@ -19,9 +19,9 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
  * A flywheel is never run on a hand-mixed power. Nothing spins by itself
  * either: {@link #setSpeed} is what spins it, and the OpModes decide when.
  * <p>
- * The speed comes from a quadratic regression measured on the robot: the
+ * The speed comes from a quartic regression measured on the robot: the
  * distance to the goal in inches goes in, the flywheel speed in the tuner's
- * units comes out ({@link #speedForDistance}). {@link #setSpeed} is still what
+ * units comes out ({@link #flywheelSpeed}). {@link #setSpeed} is still what
  * spins the flywheel, so nothing spins by itself.
  */
 public class Shooter {
@@ -43,23 +43,42 @@ public class Shooter {
     /** Feedforward gain, the one that actually holds the speed. */
     public static final double F = 12.0;
 
-    // ---- Distance to speed, from the measured shots: y = A x^2 + B x + C. ----
+    // ---- Distance to speed, from the measured shots. ----
 
-    /** Quadratic term of the distance-to-speed regression. */
-    public static final double SPEED_A = 0.315496;
-    /** Linear term of the distance-to-speed regression. */
-    public static final double SPEED_B = -4.01349;
-    /** Constant term of the distance-to-speed regression. */
-    public static final double SPEED_C = 1298.0456;
+    /**
+     * Trim added to every flywheel speed, in the tuner's units. Positive spins
+     * it a little faster everywhere; the result is still clamped between
+     * {@link #MIN_SPEED} and {@link #MAX_SPEED}.
+     */
+    public static double flywheelOffset = 0.0;
+
+    /** Slowest speed the regression may ask for. */
+    public static final double MIN_SPEED = 0.0;
+
+    /** Fastest speed the regression may ask for, so a bad distance cannot over-spin it. */
+    public static final double MAX_SPEED = 2500.0;
 
     /**
      * Flywheel speed for a distance to the goal, in the tuner's units.
      *
-     * @param inches distance from the robot to the goal, in inches
+     * @param x distance from the robot to the goal, in inches
      */
-    public static double speedForDistance(double inches) {
-        double speed = SPEED_A * inches * inches + SPEED_B * inches + SPEED_C;
-        return Math.max(0, speed);
+    public static double flywheelSpeed(double x) {
+        double base =
+                -0.00000300481 * Math.pow(x, 4)
+                        + 0.0011651 * Math.pow(x, 3)
+                        - 0.176416 * Math.pow(x, 2)
+                        + 18.89828 * x
+                        + 777.77778;
+
+        double rpm = base + flywheelOffset;
+
+        return clamp(rpm, MIN_SPEED, MAX_SPEED);
+    }
+
+    /** Keeps a number between {@code min} and {@code max}. */
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private final DcMotorEx motor;

@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  * the robot starts on live here, and the subsystems just do what they are told.
  * <p>
  * The flywheel speed follows the measured distance: the robot's pose gives the
- * distance to the goal and {@link Shooter#speedForDistance} turns that into a
+ * distance to the goal and {@link Shooter#flywheelSpeed} turns that into a
  * speed, re-sent every loop as the robot drives. Still gone because no
  * subsystem backs them: the ready-to-shoot check and the
  * {@code FancyButton}/{@code RobotSide} helpers.
@@ -56,9 +56,6 @@ public class MainTeleop extends LinearOpMode {
     /** Intake and transfer power while the right trigger is held: shoot, faster intake. */
     private static final double SHOOT_POWER = 1.0;
 
-    /** Rounding step for the flywheel speed, so a drifting pose does not rewrite it every loop. */
-    private static final double FLYWHEEL_STEP = 5.0;
-
     private Robot robot;
 
     private boolean intakeOn = false;
@@ -75,11 +72,6 @@ public class MainTeleop extends LinearOpMode {
         return Math.hypot(GOAL_X - pose.x(), GOAL_Y - pose.y());
     }
 
-    /** Flywheel speed for a distance, in the tuner's units, from the regression. */
-    private static double flywheelSpeedFor(double distanceInches) {
-        return Math.round(Shooter.speedForDistance(distanceInches) / FLYWHEEL_STEP) * FLYWHEEL_STEP;
-    }
-
     @Override
     public void runOpMode() {
         robot = new Robot(hardwareMap);
@@ -87,7 +79,7 @@ public class MainTeleop extends LinearOpMode {
         robot.turret.setGoal(GOAL_X, GOAL_Y);
 
         // Spin up during init for the distance the robot starts at.
-        robot.shooter.setSpeed(flywheelSpeedFor(Math.hypot(GOAL_X - START_X, GOAL_Y - START_Y)));
+        robot.shooter.setSpeed(Shooter.flywheelSpeed(Math.hypot(GOAL_X - START_X, GOAL_Y - START_Y)));
 
         telemetry.addLine("Main Teleop: Pedro drive, turret, intake and transfer");
         telemetry.addLine();
@@ -167,7 +159,7 @@ public class MainTeleop extends LinearOpMode {
 
             // The shot gets harder as the robot backs off, so follow the distance.
             double goalDistance = distanceToGoal(pose);
-            robot.shooter.setSpeed(flywheelSpeedFor(goalDistance));
+            robot.shooter.setSpeed(Shooter.flywheelSpeed(goalDistance));
 
             telemetry.addData("pose", "x %.1f  y %.1f  heading %.1f deg",
                     pose.x(), pose.y(), Math.toDegrees(pose.heading()));
