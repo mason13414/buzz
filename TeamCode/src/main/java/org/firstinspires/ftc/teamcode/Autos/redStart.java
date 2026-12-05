@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
 
+import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
@@ -67,13 +68,16 @@ public class redStart extends OpMode {
     private final Pose scorePose = poseFactory.of(59, 29, 90);
     private final Pose parkPose = poseFactory.of(16, 95, 90);
 
+    /** Control point that bends the park path; it pulls the curve toward it, the robot does not stop here. */
+    private final Pose parkControlPose = poseFactory.of(16, 22, 90);
+
     // Path methods
     private Path startToScore() {
         return line(startPose, scorePose).linear(startPose, scorePose);
     }
 
     private Path park() {
-        return line(scorePose, parkPose).linear(scorePose, parkPose);
+        return curve(scorePose, parkControlPose, parkPose).linear(scorePose, parkPose);
     }
 
     /** Runs the intake and the transfer together for {@link #SHOOT_MS}, then stops both. */

@@ -27,13 +27,13 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
  * the start pose for {@link #WAIT_SECONDS} before driving to the score pose. It
  * runs the intake and the transfer together for {@link #SHOOT_MS}, then parks.
  * <p>
- * Unlike {@code redStart}, the turret aims in this auto: it tracks
- * {@link #GOAL_X}, {@link #GOAL_Y} the whole way, so the shot is taken with the
- * turret on the goal instead of with the turret parked at zero.
+ * The turret does not aim in this auto: like {@code redStart} it is held at
+ * {@code 0} degrees the whole way, so the shot relies on the robot's own
+ * heading.
  * <p>
  * The follower is updated exactly once per loop, here. {@link Robot}'s turret
- * updates the follower itself and then aims, so this auto calls
- * {@code turret.update()} and does not update the follower again.
+ * would update the follower a second time in its own {@code update()}, so this
+ * auto commands the turret with {@code setTargetAngle(0)} instead.
  * <p>
  * When the OpMode ends the pose is written to {@link OpModeStorage} so Main
  * Teleop starts where this auto finished.
@@ -50,9 +50,8 @@ public class secondRed extends OpMode {
     /** How long the intake and the transfer run to feed the shot, in milliseconds. */
     private static final double SHOOT_MS = 2000.0;
 
-    /** The goal the turret tracks for this auto, in inches (teleop's goal 2). */
-    private static final double GOAL_X = 58.0;
-    private static final double GOAL_Y = 90.0;
+    /** Heading the turret is held at for the whole auto, in degrees. */
+    private static final double TURRET_HOLD_DEG = 0.0;
 
     private Robot robot;
     private Follower follower;
@@ -116,8 +115,8 @@ public class secondRed extends OpMode {
         robot.setPose(startPose);
         follower.update();
 
-        // Track the goal with the turret for the whole auto.
-        robot.turret.setGoal(GOAL_X, GOAL_Y);
+        // Hold the turret at zero for the whole auto.
+        robot.turret.setTargetAngle(TURRET_HOLD_DEG);
     }
 
     @Override
@@ -127,9 +126,8 @@ public class secondRed extends OpMode {
 
     @Override
     public void loop() {
-        // The turret updates the follower and then aims, so this is the only
-        // follower update in the loop.
-        robot.turret.update();
+        follower.update();
+        robot.turret.setTargetAngle(TURRET_HOLD_DEG);
         Scheduler.execute();
 
         telemetry.addData("X", follower.pose().x());
