@@ -58,10 +58,10 @@ public class secondRed extends OpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    // Poses
-    private final Pose startPose = poseFactory.of(60, 133, 180);
-    private final Pose scorePose = poseFactory.of(58, 114, 180);
-    private final Pose parkPose = poseFactory.of(15, 120, 180);
+    // Poses. Headings are Pedro headings: 270 faces -y, down the field.
+    private final Pose startPose = poseFactory.of(60, 133, 270);
+    private final Pose scorePose = poseFactory.of(58, 114, 270);
+    private final Pose parkPose = poseFactory.of(15, 120, 270);
 
     // Path methods
     private Path startToScore() {
