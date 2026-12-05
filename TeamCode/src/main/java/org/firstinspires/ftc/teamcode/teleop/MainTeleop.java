@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
  * gamepad1 drives and runs the mechanisms:
  * left stick drives, right stick turns, left bumper toggles the intake,
  * left trigger spits it backwards, right trigger shoots,
- * x toggles the servo between 0 and 0.3.
+ * x toggles the servo between 0 and 0.4.
  * <p>
  * The intake is still a toggle: while it is on it runs at 0.7, easy on the
  * wheels, and holding the right trigger raises it to full power. The transfer
@@ -82,7 +82,7 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine("left trigger  spit intake backwards");
         telemetry.addLine("right trigger shoot: intake + transfer full");
         telemetry.addLine("              else transfer back at 0.7");
-        telemetry.addLine("x             toggle servo 0 <-> 0.3");
+        telemetry.addLine("x             toggle servo 0 <-> 0.4");
         telemetry.addLine("dpad L/R      trim turret 2 deg");
         telemetry.addLine("gamepad2 x    re-zero turret encoder");
         telemetry.update();

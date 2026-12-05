@@ -10,8 +10,8 @@ import com.qualcomm.robotcore.hardware.Servo;
  * button press is one half-turn of the mechanism. The two positions are
  * {@link #POSITION_A} and {@link #POSITION_B}, both in the Servo's 0 to 1 range.
  * <p>
- * It starts at {@link #POSITION_B} (0.3), so the first press of the button takes
- * it to 0 and the next brings it back to 0.3.
+ * It starts at {@link #POSITION_A} (0), so the first press of the button takes
+ * it to 0.4 and the next brings it back to 0.
  * <p>
  * The servo holds its position when nothing is asked of it, so this class has
  * nothing to stop and {@link Robot#stopAll()} leaves it alone.
@@ -24,22 +24,22 @@ public class ToggleServo {
     /** TODO: confirm on the robot. If the mechanism is reversed, flip the direction. */
     private static final Servo.Direction DIRECTION = Servo.Direction.FORWARD;
 
-    /** The two positions the servo toggles between: 0 and 0.3. */
+    /** The two positions the servo toggles between: 0 and 0.4. */
     private static final double POSITION_A = 0.0;
-    private static final double POSITION_B = 0.3;
+    private static final double POSITION_B = 0.4;
 
     private final Servo servo;
 
-    /** True when the servo is at {@link #POSITION_B}: it starts there. */
-    private boolean atPositionB = true;
+    /** True when the servo is at {@link #POSITION_B}: it starts at A. */
+    private boolean atPositionB = false;
 
     public ToggleServo(HardwareMap hardwareMap) {
         servo = hardwareMap.get(Servo.class, SERVO_NAME);
         servo.setDirection(DIRECTION);
-        servo.setPosition(POSITION_B);
+        servo.setPosition(POSITION_A);
     }
 
-    /** Moves the servo to the other position: 0 to 0.3, or 0.3 to 0. */
+    /** Moves the servo to the other position: 0 to 0.4, or 0.4 to 0. */
     public void toggle() {
         atPositionB = !atPositionB;
         servo.setPosition(getTargetPosition());
@@ -51,13 +51,13 @@ public class ToggleServo {
         servo.setPosition(position);
     }
 
-    /** Sends the servo back to where it starts, {@link #POSITION_B}. */
+    /** Sends the servo back to where it starts, {@link #POSITION_A}. */
     public void reset() {
-        atPositionB = true;
-        servo.setPosition(POSITION_B);
+        atPositionB = false;
+        servo.setPosition(POSITION_A);
     }
 
-    /** The position the servo has been told to go to: 0 or 0.3. */
+    /** The position the servo has been told to go to: 0 or 0.4. */
     public double getTargetPosition() {
         return atPositionB ? POSITION_B : POSITION_A;
     }
