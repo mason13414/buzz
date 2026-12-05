@@ -29,7 +29,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  * wheels, and holding the right trigger raises it to full power. The transfer
  * idles backwards at 0.7 and runs full power forward while the trigger is held.
  * gamepad2 aims: dpad right picks goal 1, dpad left picks goal 2, dpad up/down
- * trim the turret, x re-zeros its encoder.
+ * trim the turret, y re-zeros its encoder, and x is the failsafe that locks the
+ * turret at zero and stops it aiming until it is pressed again.
  */
 @TeleOp(name = "Main Teleop", group = "Teleop")
 public class MainTeleop extends LinearOpMode {
@@ -52,6 +53,9 @@ public class MainTeleop extends LinearOpMode {
 
     /** Close enough to call the turret on target, in degrees. */
     private static final double AT_TARGET_DEG = 1.0;
+
+    /** Heading the turret is pinned to while the failsafe is on, in degrees. */
+    private static final double TURRET_LOCK_DEG = 0.0;
 
     /** Intake power while it is toggled on and the trigger is released: 0.7, easy on the wheels. */
     private static final double INTAKE_IDLE_POWER = 0.7;
@@ -77,6 +81,9 @@ public class MainTeleop extends LinearOpMode {
     /** True when goal 2 is selected; goal 1 is the default. */
     private boolean secondGoal = false;
 
+    /** True while the failsafe holds the turret at zero instead of aiming. */
+    private boolean turretLocked = false;
+
     /** Edge detection so one button press is one action, not one per loop. */
     private boolean prevLeftBumper = false;
     private boolean prevToggleServoButton = false;
@@ -86,6 +93,7 @@ public class MainTeleop extends LinearOpMode {
     private boolean prevGoal2 = false;
     private boolean prevResetTurret = false;
     private boolean prevResetPose = false;
+    private boolean prevTurretLock = false;
 
     /** Distance from a pose to the active goal, in inches. */
     private static double distanceToGoal(Pose pose, double goalX, double goalY) {
@@ -125,7 +133,8 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine("dpad R        goal 1 (default)");
         telemetry.addLine("dpad L        goal 2 (58, 90)");
         telemetry.addLine("dpad U/D      trim turret 2 deg");
-        telemetry.addLine("gamepad2 x    re-zero turret encoder");
+        telemetry.addLine("gamepad2 x    lock turret at 0 (failsafe, press again to release)");
+        telemetry.addLine("gamepad2 y    re-zero turret encoder");
         telemetry.addLine("dpad up       hard reset pose to 9.5, 8.5");
         telemetry.addLine("flywheel      speed follows the goal distance");
         telemetry.update();
@@ -193,10 +202,17 @@ public class MainTeleop extends LinearOpMode {
             }
             prevGoal2 = gamepad2.dpad_left;
 
-            if (gamepad2.x && !prevResetTurret) {
+            // Failsafe: x pins the turret at zero and stops it aiming. Press it
+            // again to hand the turret back to the selected goal.
+            if (gamepad2.x && !prevTurretLock) {
+                turretLocked = !turretLocked;
+            }
+            prevTurretLock = gamepad2.x;
+
+            if (gamepad2.y && !prevResetTurret) {
                 robot.turret.resetEncoder();
             }
-            prevResetTurret = gamepad2.x;
+            prevResetTurret = gamepad2.y;
 
             // Hard reset: put the pose back on a known spot, in case the
             // localizer has drifted over the match.
@@ -205,13 +221,18 @@ public class MainTeleop extends LinearOpMode {
             }
             prevResetPose = gamepad1.dpad_up;
 
-            // Point the turret at whichever goal is selected.
+            // Point the turret at whichever goal is selected, or hold it at zero
+            // when the failsafe is on. Only one of these updates the follower,
+            // so the pose is ticked exactly once per loop either way.
             double goalX = secondGoal ? GOAL2_X : GOAL1_X;
             double goalY = secondGoal ? GOAL2_Y : GOAL1_Y;
-            robot.turret.setGoal(goalX, goalY);
-
-            // Updates the pose, then points the turret at the goal.
-            robot.turret.update();
+            if (turretLocked) {
+                robot.follower.update();
+                robot.turret.setTargetAngle(TURRET_LOCK_DEG);
+            } else {
+                robot.turret.setGoal(goalX, goalY);
+                robot.turret.update();
+            }
 
             Pose pose = robot.getPose();
 
@@ -224,6 +245,7 @@ public class MainTeleop extends LinearOpMode {
             telemetry.addData("turret", "%s  angle %.1f deg  target %.1f deg",
                     robot.turret.isAtTarget(AT_TARGET_DEG) ? "on target" : "moving",
                     robot.turret.getCurrentAngle(), robot.turret.getTargetAngle());
+            telemetry.addData("turret lock", turretLocked ? "LOCKED at 0 deg (failsafe)" : "off");
             telemetry.addData("turret power", "%.2f  trim %.0f deg  error %.0f ticks",
                     robot.turret.getPower(), robot.turret.getTargetOffset(),
                     robot.turret.getError());
