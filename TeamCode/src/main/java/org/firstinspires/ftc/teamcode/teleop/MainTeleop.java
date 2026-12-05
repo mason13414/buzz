@@ -4,6 +4,7 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
@@ -83,7 +84,17 @@ public class MainTeleop extends LinearOpMode {
     @Override
     public void runOpMode() {
         robot = new Robot(hardwareMap);
-        robot.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
+
+        // If an auto just ran, start from where it finished instead of this
+        // OpMode's own start pose. Null means no auto has run since the app
+        // started, so the teleop's start pose is used.
+        Pose handedOver = OpModeStorage.autonomousEndPose;
+        if (handedOver != null) {
+            robot.setPose(handedOver);
+        } else {
+            robot.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
+        }
+
         robot.turret.setGoal(GOAL_X, GOAL_Y);
 
         // Nothing moves during init: the flywheel stays stopped until start.

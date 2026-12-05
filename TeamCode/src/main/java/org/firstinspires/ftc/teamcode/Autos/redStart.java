@@ -9,16 +9,53 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
+import org.firstinspires.ftc.teamcode.OpModeStorage;
+import org.firstinspires.ftc.teamcode.subsystems.Robot;
+
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
-import org.firstinspires.ftc.teamcode.pedro.Constants;
-
+/**
+ * The red-side autonomous, written as one Ivy command sequence.
+ * <p>
+ * On start the flywheel spins up to {@link #FLYWHEEL_SPEED}, the robot drives to
+ * the score pose, runs the intake and the transfer together for
+ * {@link #SHOOT_MS}, then parks. The turret does not aim in this auto: it is
+ * held at {@code 0} degrees the whole way, so the shot relies on the robot's own
+ * heading.
+ * <p>
+ * {@code follow()} finishes when the follower reaches the end of the path, so
+ * each next command in the sequence starts on its own. Pedro's {@code holdEnd}
+ * is on by default, so the robot sits on the score pose while it shoots instead
+ * of drifting.
+ * <p>
+ * The follower is updated exactly once per loop, here. {@link Robot}'s turret
+ * also updates the follower in its own {@code update()}, so this auto calls
+ * {@code turret.setTargetAngle(0)} instead of {@code turret.update()} — two
+ * updates per loop would tick the Pinpoint twice and run the pose fast.
+ * <p>
+ * When the OpMode ends the pose is written to {@link OpModeStorage} so Main
+ * Teleop starts where this auto finished.
+ */
 @Autonomous
 public class redStart extends OpMode {
+
+    /** Flywheel speed for the whole auto, in the flywheel tuner's units. */
+    private static final double FLYWHEEL_SPEED = 1350.0;
+
+    /** How long the intake and the transfer run to feed the shot, in milliseconds. */
+    private static final double SHOOT_MS = 2000.0;
+
+    /** Heading the turret is held at for the whole auto, in degrees. */
+    private static final double TURRET_HOLD_DEG = 0.0;
+
+    private Robot robot;
     private Follower follower;
+
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     // Poses
@@ -31,15 +68,40 @@ public class redStart extends OpMode {
         return line(startPose, scorePose).linear(startPose, scorePose);
     }
 
-    private Path park(){
+    private Path park() {
         return line(scorePose, parkPose).linear(scorePose, parkPose);
     }
 
+    /** Runs the intake and the transfer together for {@link #SHOOT_MS}, then stops both. */
+    private Command shoot() {
+        return sequential(
+                instant(() -> {
+                    robot.intake.run();
+                    robot.feed.run();
+                }),
+                waitMs(SHOOT_MS),
+                instant(() -> {
+                    robot.intake.stop();
+                    robot.feed.stop();
+                })
+        );
+    }
+
+    /** Everything the auto does, in order. */
     private Command autoRoutine() {
         return sequential(
+                instant(() -> robot.shooter.setSpeed(FLYWHEEL_SPEED)),
                 follow(follower, startToScore()),
-                // Add mechanism commands here.
-                follow(follower, park())
+                shoot(),
+                follow(follower, park()),
+                // The routine stops its own mechanisms: an iterative OpMode's
+                // stop() is not allowed to drive actuators.
+                instant(() -> {
+                    robot.shooter.stop();
+                    robot.intake.stop();
+                    robot.feed.stop();
+                    robot.turret.stop();
+                })
         );
     }
 
@@ -47,9 +109,13 @@ public class redStart extends OpMode {
     public void init() {
         Scheduler.reset();
 
-        follower = Constants.create(hardwareMap);
-        follower.setPose(startPose);
+        robot = new Robot(hardwareMap);
+        follower = robot.follower;
+        robot.setPose(startPose);
         follower.update();
+
+        // Hold the turret at zero for the whole auto.
+        robot.turret.setTargetAngle(TURRET_HOLD_DEG);
     }
 
     @Override
@@ -60,13 +126,21 @@ public class redStart extends OpMode {
     @Override
     public void loop() {
         follower.update();
+        robot.turret.setTargetAngle(TURRET_HOLD_DEG);
         Scheduler.execute();
-        // add your other methods needed in the loop here
 
-        telemetryData.addData("X", follower.pose().x());
-        telemetryData.addData("Y", follower.pose().y());
-        telemetryData.addData("Heading", Math.toDegrees(follower.pose().heading()));
+        telemetry.addData("X", follower.pose().x());
+        telemetry.addData("Y", follower.pose().y());
+        telemetry.addData("Heading", Math.toDegrees(follower.pose().heading()));
         telemetry.addData("Follower Mode", follower.mode());
         telemetry.update();
+    }
+
+    /** Hands the ending pose to Main Teleop. */
+    @Override
+    public void stop() {
+        if (follower != null) {
+            OpModeStorage.autonomousEndPose = follower.pose();
+        }
     }
 }
