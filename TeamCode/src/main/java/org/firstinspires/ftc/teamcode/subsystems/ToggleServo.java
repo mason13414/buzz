@@ -10,8 +10,8 @@ import com.qualcomm.robotcore.hardware.Servo;
  * button press is one half-turn of the mechanism. The two positions are
  * {@link #POSITION_A} and {@link #POSITION_B}, both in the Servo's 0 to 1 range.
  * <p>
- * It starts at {@link #POSITION_A} (0), so the first press of the button takes
- * it to 0.4 and the next brings it back to 0.
+ * It starts at {@link #POSITION_B} (0.4), so the first press of the button
+ * takes it to 0 and the next brings it back to 0.4.
  * <p>
  * The servo holds its position when nothing is asked of it, so this class has
  * nothing to stop and {@link Robot#stopAll()} leaves it alone.
@@ -30,16 +30,16 @@ public class ToggleServo {
 
     private final Servo servo;
 
-    /** True when the servo is at {@link #POSITION_B}: it starts at A. */
-    private boolean atPositionB = false;
+    /** True when the servo is at {@link #POSITION_B}: it starts at B. */
+    private boolean atPositionB = true;
 
     public ToggleServo(HardwareMap hardwareMap) {
         servo = hardwareMap.get(Servo.class, SERVO_NAME);
         servo.setDirection(DIRECTION);
-        servo.setPosition(POSITION_A);
+        servo.setPosition(POSITION_B);
     }
 
-    /** Moves the servo to the other position: 0 to 0.4, or 0.4 to 0. */
+    /** Moves the servo to the other position: 0.4 to 0, or 0 to 0.4. */
     public void toggle() {
         atPositionB = !atPositionB;
         servo.setPosition(getTargetPosition());
@@ -51,10 +51,10 @@ public class ToggleServo {
         servo.setPosition(position);
     }
 
-    /** Sends the servo back to where it starts, {@link #POSITION_A}. */
+    /** Sends the servo back to where it starts, {@link #POSITION_B}. */
     public void reset() {
-        atPositionB = false;
-        servo.setPosition(POSITION_A);
+        atPositionB = true;
+        servo.setPosition(POSITION_B);
     }
 
     /** The position the servo has been told to go to: 0 or 0.4. */

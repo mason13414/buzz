@@ -75,7 +75,7 @@ public class MainTeleop extends LinearOpMode {
         return Math.hypot(GOAL_X - pose.x(), GOAL_Y - pose.y());
     }
 
-    /** Flywheel speed for a distance, in the tuner's units, from the regression. */
+    /** Flywheel speed for a distance, in the tuner's units, from the measured table. */
     private static double flywheelSpeedFor(double distanceInches) {
         return Math.round(Shooter.speedForDistance(distanceInches) / FLYWHEEL_STEP) * FLYWHEEL_STEP;
     }
@@ -86,8 +86,7 @@ public class MainTeleop extends LinearOpMode {
         robot.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
         robot.turret.setGoal(GOAL_X, GOAL_Y);
 
-        // Spin up during init for the distance the robot starts at.
-        robot.shooter.setSpeed(flywheelSpeedFor(Math.hypot(GOAL_X - START_X, GOAL_Y - START_Y)));
+        // Nothing moves during init: the flywheel stays stopped until start.
 
         telemetry.addLine("Main Teleop: Pedro drive, turret, intake and transfer");
         telemetry.addLine();
@@ -97,7 +96,7 @@ public class MainTeleop extends LinearOpMode {
         telemetry.addLine("left trigger  spit intake backwards");
         telemetry.addLine("right trigger shoot: intake + transfer full");
         telemetry.addLine("              else transfer back at 0.7");
-        telemetry.addLine("x             toggle servo 0 <-> 0.4");
+        telemetry.addLine("x             toggle servo 0.4 <-> 0");
         telemetry.addLine("dpad L/R      trim turret 2 deg");
         telemetry.addLine("gamepad2 x    re-zero turret encoder");
         telemetry.addLine("flywheel      speed follows the goal distance");
