@@ -76,6 +76,14 @@ public class Shooter {
         return clamp(rpm, MIN_SPEED, MAX_SPEED);
     }
 
+    /**
+     * The old name for {@link #flywheelSpeed}, kept so a caller written before
+     * the quartic still compiles; new code should call {@link #flywheelSpeed}.
+     */
+    public static double speedForDistance(double inches) {
+        return flywheelSpeed(inches);
+    }
+
     /** Keeps a number between {@code min} and {@code max}. */
     private static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
