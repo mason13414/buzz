@@ -24,10 +24,10 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
  * The blue-side autonomous: the red-side auto mirrored across the field.
  * <p>
  * Every pose below is written in red-side numbers and passed through a
- * {@code PoseFactory} that mirrors it across {@code x = 72}: x becomes
- * {@code 144 - x}, y is unchanged and the heading becomes {@code 180 - h}.
- * That is the mirror between the two alliances on a 144 inch field, so this
- * file stays line for line comparable with {@code redStart}.
+ * {@code PoseFactory} that mirrors it across both centre lines of the 144 inch
+ * field: x becomes {@code 144 - x}, y becomes {@code 144 - y} and the heading
+ * turns 180 degrees. That is the point reflection between the two alliances, so
+ * this file stays line for line comparable with {@code redStart}.
  * <p>
  * On start the flywheel spins up to {@link #FLYWHEEL_SPEED} and the auto waits
  * {@link #SPIN_UP_SECONDS} for it to get there, then the robot drives to the score
@@ -52,8 +52,9 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 @Autonomous
 public class blueStart extends OpMode {
 
-    /** Field centre, in inches: blue is red mirrored across the line x = 72. */
+    /** Field centre, in inches: blue is red mirrored across both centre lines. */
     private static final double FIELD_MIRROR_X = 72.0;
+    private static final double FIELD_MIRROR_Y = 72.0;
 
     /** Flywheel speed for the whole auto, in the flywheel tuner's units. */
     private static final double FLYWHEEL_SPEED = 1350.0;
@@ -70,7 +71,9 @@ public class blueStart extends OpMode {
     private Robot robot;
     private Follower follower;
 
-    private final PoseFactory poseFactory = PoseFactory.degrees().mirrorX(FIELD_MIRROR_X);
+    private final PoseFactory poseFactory = PoseFactory.degrees()
+            .mirrorX(FIELD_MIRROR_X)
+            .mirrorY(FIELD_MIRROR_Y);
 
     // Poses
     private final Pose startPose = poseFactory.of(24, 24, 0);
